@@ -1,0 +1,52 @@
+{
+  "orders": [
+    {
+      "order_id": "ORD-CRAFT-101",
+      "craft_type": "Chanderi Handloom Silk Saree",
+      "artisan_cluster": "Chanderi-Cluster-A",
+      "current_stage": "HANDCRAFTING",
+      "materials_logged": [
+        { "material_code": "MAT-SLK-09", "name": "Mulberry Raw Silk Yarn", "allocated_qty": 1.2, "consumed_qty": 1.15, "unit": "kg" }
+      ],
+      "quality_checkpoints": {
+        "loom_tension_check": "PASSED",
+        "weave_density_gsm": null,
+        "dye_fastness_check": "PENDING"
+      },
+      "qa_lead_approved": false,
+      "notes": "Hand-weaving 80% complete; density and color-fastness checks awaiting completion."
+    },
+    {
+      "order_id": "ORD-CRAFT-102",
+      "craft_type": "Bidriware Silver-Inlay Vase",
+      "artisan_cluster": "Bidar-Guild-02",
+      "current_stage": "FINAL_QA",
+      "materials_logged": [
+        { "material_code": "MAT-SLV-04", "name": "Pure Silver Inlay Wire", "allocated_qty": 85.0, "consumed_qty": 82.0, "unit": "g" }
+      ],
+      "quality_checkpoints": {
+        "loom_tension_check": "NOT_APPLICABLE",
+        "weave_density_gsm": 240.0,
+        "dye_fastness_check": "PASSED"
+      },
+      "qa_lead_approved": false,
+      "notes": "All technical quality checkpoints passed; awaiting QA lead sign-off for dispatch readiness."
+    },
+    {
+      "order_id": "ORD-CRAFT-103",
+      "craft_type": "Terracotta Relief Wall Panel",
+      "artisan_cluster": "Molela-Workshop-01",
+      "current_stage": "RAW_MATERIAL_PREP",
+      "materials_logged": [
+        { "material_code": "MAT-CLY-12", "name": "Filtered Riverbed Terracotta Clay", "allocated_qty": 18.0, "consumed_qty": 18.0, "unit": "kg" }
+      ],
+      "quality_checkpoints": {
+        "loom_tension_check": "NOT_APPLICABLE",
+        "weave_density_gsm": 95.0,
+        "dye_fastness_check": "FAILED"
+      },
+      "qa_lead_approved": false,
+      "notes": "Surface glaze/fastness check failed; flagged for material rework before stage promotion."
+    }
+  ]
+}
