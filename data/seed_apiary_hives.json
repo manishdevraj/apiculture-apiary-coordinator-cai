@@ -1,0 +1,113 @@
+{
+  "apiaries": [
+    {
+      "apiary_id": "APIARY-NORTH-01",
+      "location_zone": "Shimla-Orchard-Ridge",
+      "coordinator_role": "Senior Apiary Inspector"
+    },
+    {
+      "apiary_id": "APIARY-VALLEY-02",
+      "location_zone": "Coorg-Coffee-Valley",
+      "coordinator_role": "Field Colony Coordinator"
+    }
+  ],
+  "hives": [
+    {
+      "hive_id": "HIVE-N01-101",
+      "apiary_id": "APIARY-NORTH-01",
+      "bee_species": "Apis mellifera ligustica",
+      "colony_status": "ACTIVE",
+      "honey_supers_on": true,
+      "apiary_lead_approved": false,
+      "inspections": [
+        {
+          "inspection_id": "INSP-101-A",
+          "inspection_date": "2026-11-26",
+          "queen_status": "SIGHTED",
+          "brood_pattern": "SOLID",
+          "varroa_mite_count": 4.2,
+          "temperament": "CALM",
+          "notes": "Strong foraging; honey supers 70% capped. Elevated varroa observed."
+        }
+      ],
+      "treatments": [
+        {
+          "treatment_id": "TRT-101-01",
+          "treatment_agent": "FORMIC_ACID",
+          "applied_date": "2026-11-26",
+          "min_interval_days": 14,
+          "active_window_days": 7,
+          "status": "COMPLETED"
+        }
+      ]
+    },
+    {
+      "hive_id": "HIVE-N01-102",
+      "apiary_id": "APIARY-NORTH-01",
+      "bee_species": "Apis mellifera carnica",
+      "colony_status": "ACTIVE",
+      "honey_supers_on": false,
+      "apiary_lead_approved": false,
+      "inspections": [
+        {
+          "inspection_id": "INSP-102-A",
+          "inspection_date": "2026-11-28",
+          "queen_status": "SIGHTED",
+          "brood_pattern": "MODERATE",
+          "varroa_mite_count": 3.5,
+          "temperament": "CALM",
+          "notes": "Honey supers removed after autumn harvest; ready for scheduled varroa treatment."
+        }
+      ],
+      "treatments": [
+        {
+          "treatment_id": "TRT-102-01",
+          "treatment_agent": "OXALIC_ACID",
+          "applied_date": "2026-10-10",
+          "min_interval_days": 30,
+          "active_window_days": 3,
+          "status": "COMPLETED"
+        }
+      ]
+    },
+    {
+      "hive_id": "HIVE-V02-201",
+      "apiary_id": "APIARY-VALLEY-02",
+      "bee_species": "Apis cerana indica",
+      "colony_status": "WEAK_QUEENLESS",
+      "honey_supers_on": false,
+      "apiary_lead_approved": false,
+      "inspections": [
+        {
+          "inspection_id": "INSP-201-A",
+          "inspection_date": "2026-11-25",
+          "queen_status": "MISSING",
+          "brood_pattern": "SPOTTY",
+          "varroa_mite_count": 5.8,
+          "temperament": "AGITATED",
+          "notes": "No eggs seen; emergency queen cells absent. Amitraz strips currently active; requeening requires apiary-lead sign-off."
+        }
+      ],
+      "treatments": [
+        {
+          "treatment_id": "TRT-201-01",
+          "treatment_agent": "AMITRAZ",
+          "applied_date": "2026-11-20",
+          "min_interval_days": 42,
+          "active_window_days": 42,
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "hive_id": "HIVE-V02-202",
+      "apiary_id": "APIARY-VALLEY-02",
+      "bee_species": "Apis cerana indica",
+      "colony_status": "NEW_SPLIT",
+      "honey_supers_on": false,
+      "apiary_lead_approved": false,
+      "inspections": [],
+      "treatments": []
+    }
+  ]
+}
