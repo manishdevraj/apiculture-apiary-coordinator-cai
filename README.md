@@ -2,7 +2,7 @@
 
 **Course:** `S1-26_AIMLCZG521` (Conversational AI) — Phase I Core Implementation  
 **Group ID:** Group 58  
-**Repository:** `https://github.com/manishdevraj/craft-order-quality-cai`
+**Repository:** `https://github.com/manishdevraj/apiculture-apiary-coordinator-cai`
 
 ## 1. Project Purpose & Scope
 A context-aware conversational coordinator for beekeepers and apiary inspectors.
