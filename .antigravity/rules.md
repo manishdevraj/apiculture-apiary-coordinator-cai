@@ -11,3 +11,10 @@
 3. **Provider-Agnostic LLM Client**: All model calls must read `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID`, `LLM_TEMPERATURE`, and `LLM_MODE` (`live` or `mock`) from environment variables.
 4. **Module Ownership Boundaries**: Only modify files explicitly assigned to the current member's module. Do not rewrite another member's module without explicit coordination.
 5. **Security & Privacy**: Never hardcode API keys, tokens, or real personal data. Use synthetic apiary records only.
+
+## Branching & Workspace Workflow
+- **One Git Branch & One Antigravity Workspace Scope per Member:** Each member must check out their own feature branch (`feat/m1-dialogue`, `feat/m2-nlu`, `feat/m3-domain`, `feat/m4-api-eval`), run Antigravity scoped strictly to their owned files, review every generated line so they can explain it in a viva, and open a Pull Request into `main`.
+  - Member 1 (`feat/m1-dialogue`): `src/dialogue/`
+  - Member 2 (`feat/m2-nlu`): `src/nlu_llm/`
+  - Member 3 (`feat/m3-domain`): `src/domain/`
+  - Member 4 (`feat/m4-api-eval`): `src/app/` and `tests/`

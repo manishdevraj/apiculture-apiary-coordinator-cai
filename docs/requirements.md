@@ -65,12 +65,14 @@ Every tool in `src/domain/` must return a JSON-serializable envelope containing:
 
 ## 4. Module Ownership Boundaries
 
-| Member | Module | Core Deliverables |
-| :--- | :--- | :--- |
-| Member 1 | `src/dialogue/` | `state_schema.py`, `session_manager.py` (JSON session state & slot retention) |
-| Member 2 | `src/nlu_llm/` | `llm_client.py`, `intent_extractor.py` (OpenAI-compatible client, mock mode, structured intent/slot extraction) |
-| Member 3 | `src/domain/` | `intervention_rules.py`, `apiary_tools.py` (incompatibility/interval validators, strict status envelopes, JSON hive store) |
-| Member 4 | `src/app/`, `tests/` | `api.py` (Flask REST API + lightweight HTML chat/dashboard UI), `tests/` evaluation & regression suite |
+| Member | Feature Branch | Module | Core Deliverables |
+| :--- | :--- | :--- | :--- |
+| Member 1 | `feat/m1-dialogue` | `src/dialogue/` | `state_schema.py`, `session_manager.py` (JSON session state & slot retention) |
+| Member 2 | `feat/m2-nlu` | `src/nlu_llm/` | `llm_client.py`, `intent_extractor.py` (OpenAI-compatible client, mock mode, structured intent/slot extraction) |
+| Member 3 | `feat/m3-domain` | `src/domain/` | `rules_engine.py`, `apiary_tools.py` (deterministic incompatibility/interval validators, strict `ToolResult` envelopes, JSON hive store) |
+| Member 4 | `feat/m4-api-eval` | `src/app/`, `tests/` | `api.py` (Flask REST API + lightweight HTML chat/dashboard UI), `tests/` evaluation & regression suite |
+
+**Workflow Rule:** One Git branch and one Antigravity workspace scope per member — each student checks out their dedicated feature branch, scopes Antigravity strictly to their owned files, reviews every generated line for viva readiness, and opens a Pull Request into `main`.
 
 ---
 

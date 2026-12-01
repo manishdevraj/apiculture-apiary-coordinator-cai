@@ -21,8 +21,8 @@
      - Invasive or irreversible colony actions (`REQUEENING`, `COLONY_SPLIT`, `BROOD_DESTRUCTION`) require explicit apiary-lead approval (`apiary_lead_approved == true`) before completion.
 
 ## Module Ownership Boundaries (Group 58)
-- Member 1: `src/dialogue/`
-- Member 2: `src/nlu_llm/`
-- Member 3: `src/domain/`
-- Member 4: `src/app/` and `tests/`
-Only modify files inside the requested module unless explicitly instructed.
+- Member 1 (`feat/m1-dialogue`): `src/dialogue/`
+- Member 2 (`feat/m2-nlu`): `src/nlu_llm/`
+- Member 3 (`feat/m3-domain`): `src/domain/`
+- Member 4 (`feat/m4-api-eval`): `src/app/` and `tests/`
+Each member must work on their dedicated feature branch, keep Antigravity scoped strictly to their owned files, review every generated line for viva readiness, and open a Pull Request into `main`. Only modify files inside the requested module unless explicitly instructed.
