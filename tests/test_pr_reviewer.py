@@ -159,7 +159,7 @@ def test_ci_verify_falls_back_on_503_high_demand(
     env = {
         "GEMINI_API_KEY": fake_key,
         "VERIFIER_MODEL": "gemini-3.8-flash",
-        "VERIFIER_FALLBACK_MODEL": "gemini-2.5-flash",
+        "VERIFIER_FALLBACK_MODEL": "gemini-3.5-flash-lite",
     }
     with (
         patch.dict("os.environ", env, clear=True),
@@ -173,8 +173,8 @@ def test_ci_verify_falls_back_on_503_high_demand(
 
     out = capsys.readouterr().out
     assert rc == 0
-    assert attempted_models == ["gemini-3.8-flash", "gemini-2.5-flash"]
-    assert "verifier=gemini-2.5-flash" in out
+    assert attempted_models == ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    assert "verifier=gemini-3.5-flash-lite" in out
     assert "VERDICT: PASS" in out
 
 
@@ -194,7 +194,7 @@ def test_ci_verify_does_not_swallow_non_transient_auth_errors() -> None:
     env = {
         "GEMINI_API_KEY": fake_key,
         "VERIFIER_MODEL": "gemini-3.8-flash",
-        "VERIFIER_FALLBACK_MODEL": "gemini-2.5-flash",
+        "VERIFIER_FALLBACK_MODEL": "gemini-3.5-flash-lite",
     }
     with (
         patch.dict("os.environ", env, clear=True),
