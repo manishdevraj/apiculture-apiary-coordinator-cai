@@ -180,16 +180,63 @@ def load_project_rules(repo_root: Path) -> str:
     return "\n\n".join(sections)
 
 
-def _call_gemini(client: genai.Client, model: str, prompt: str, api_key: str) -> str:
+_TRANSIENT_ERROR_RE = re.compile(
+    r"\b(?:503|429|UNAVAILABLE|RESOURCE_EXHAUSTED)\b|high demand|overloaded",
+    flags=re.IGNORECASE,
+)
+
+
+def _is_transient_capacity_error(exc: Exception) -> bool:
+    """Return True if an exception indicates a temporary 503/429 model-capacity spike."""
+    return bool(_TRANSIENT_ERROR_RE.search(str(exc)))
+
+
+def _call_gemini(
+    client: genai.Client,
+    model: str,
+    prompt: str,
+    api_key: str,
+    *,
+    fallback_model: str = "",
+) -> tuple[str, str]:
+    """Call a Gemini model, optionally retrying once with fallback_model on 503/429 spikes."""
     try:
         response = client.models.generate_content(model=model, contents=prompt)
         text = (getattr(response, "text", None) or "").strip()
         if not text:
             raise RuntimeError(f"Model `{model}` returned an empty response.")
-        return text
+        return text, model
     except Exception as exc:
         safe_err = redact_secret(str(exc), api_key)
-        raise RuntimeError(f"Gemini call failed for `{model}`: {type(exc).__name__}: {safe_err}") from exc
+        if (
+            fallback_model
+            and fallback_model != model
+            and _is_transient_capacity_error(exc)
+        ):
+            print(
+                f"[WARN] Primary model `{model}` unavailable ({type(exc).__name__}: "
+                f"{safe_err}); retrying with VERIFIER_FALLBACK_MODEL `{fallback_model}`."
+            )
+            try:
+                fb_response = client.models.generate_content(
+                    model=fallback_model,
+                    contents=prompt,
+                )
+                fb_text = (getattr(fb_response, "text", None) or "").strip()
+                if not fb_text:
+                    raise RuntimeError(
+                        f"Fallback model `{fallback_model}` returned an empty response."
+                    )
+                return fb_text, fallback_model
+            except Exception as fb_exc:
+                safe_fb_err = redact_secret(str(fb_exc), api_key)
+                raise RuntimeError(
+                    f"Gemini call failed for `{model}` and fallback `{fallback_model}`: "
+                    f"{type(fb_exc).__name__}: {safe_fb_err}"
+                ) from fb_exc
+        raise RuntimeError(
+            f"Gemini call failed for `{model}`: {type(exc).__name__}: {safe_err}"
+        ) from exc
 
 
 def run_planner_worker_verifier(
@@ -205,7 +252,8 @@ def run_planner_worker_verifier(
     planner_model: str,
     worker_model: str,
     verifier_model: str,
-) -> tuple[str, str]:
+    verifier_fallback_model: str = "",
+) -> tuple[str, str, str]:
     """Execute either `ci-verify` or full `Planner -> Worker -> Verifier` review."""
     deterministic_summary = json.dumps(
         {
@@ -224,7 +272,13 @@ def run_planner_worker_verifier(
             f"Deterministic Pre-Check Summary:\n{deterministic_summary}\n\n"
             "Produce a concise 5-bullet review checklist tailored to the changed files."
         )
-        plan_output = _call_gemini(client, planner_model, planner_prompt, api_key)
+        plan_output, used_planner = _call_gemini(
+            client,
+            planner_model,
+            planner_prompt,
+            api_key,
+            fallback_model=verifier_fallback_model,
+        )
 
         worker_prompt = (
             "You are the WORKER code reviewer for Group 58 ApiGuard.\n"
@@ -234,7 +288,13 @@ def run_planner_worker_verifier(
             "Inspect every changed file against the checklist. Report concrete bugs, "
             "rule violations, status-envelope risks, hardcoded secrets, or missing tests."
         )
-        worker_output = _call_gemini(client, worker_model, worker_prompt, api_key)
+        worker_output, used_worker = _call_gemini(
+            client,
+            worker_model,
+            worker_prompt,
+            api_key,
+            fallback_model=verifier_fallback_model,
+        )
 
         verifier_prompt = (
             "You are the VERIFIER auditing the Worker's PR findings for Group 58 ApiGuard.\n"
@@ -248,7 +308,16 @@ def run_planner_worker_verifier(
             "Use `VERDICT: BLOCK` ONLY for real security/secret leaks, broken status envelopes, "
             "deterministic rule violations, or severe bugs."
         )
-        final_report = _call_gemini(client, verifier_model, verifier_prompt, api_key)
+        final_report, used_verifier = _call_gemini(
+            client,
+            verifier_model,
+            verifier_prompt,
+            api_key,
+            fallback_model=verifier_fallback_model,
+        )
+        models_used = (
+            f"planner={used_planner}, worker={used_worker}, verifier={used_verifier}"
+        )
     else:
         ci_prompt = (
             "You are the Automated PR VERIFIER for Group 58 (ApiGuard: Apiculture Apiary "
@@ -265,13 +334,20 @@ def run_planner_worker_verifier(
             "Return a concise Markdown report with sections: Summary, Findings, and an exact final line: "
             "`VERDICT: PASS`, `VERDICT: WARN`, or `VERDICT: BLOCK`."
         )
-        final_report = _call_gemini(client, verifier_model, ci_prompt, api_key)
+        final_report, used_verifier = _call_gemini(
+            client,
+            verifier_model,
+            ci_prompt,
+            api_key,
+            fallback_model=verifier_fallback_model,
+        )
+        models_used = f"verifier={used_verifier}"
 
     verdict = extract_verdict(final_report)
     if audit.has_hard_blocker:
         verdict = "BLOCK"
 
-    return verdict, redact_secret(final_report, api_key)
+    return verdict, redact_secret(final_report, api_key), models_used
 
 
 def extract_verdict(report_text: str) -> str:
@@ -418,11 +494,16 @@ def main(argv: list[str] | None = None) -> int:
     planner_model = os.getenv("PLANNER_MODEL", DEFAULT_PLANNER_MODEL).strip() or DEFAULT_PLANNER_MODEL
     worker_model = os.getenv("WORKER_MODEL", DEFAULT_WORKER_MODEL).strip() or DEFAULT_WORKER_MODEL
     verifier_model = os.getenv("VERIFIER_MODEL", DEFAULT_VERIFIER_MODEL).strip() or DEFAULT_VERIFIER_MODEL
+    verifier_fallback_model = os.getenv("VERIFIER_FALLBACK_MODEL", "").strip()
 
     if args.mode == "full":
-        models_used = f"planner={planner_model}, worker={worker_model}, verifier={verifier_model}"
+        configured_models = (
+            f"planner={planner_model}, worker={worker_model}, verifier={verifier_model}"
+        )
     else:
-        models_used = f"verifier={verifier_model}"
+        configured_models = f"verifier={verifier_model}"
+    if verifier_fallback_model:
+        configured_models += f" (fallback={verifier_fallback_model})"
 
     if args.dry_run:
         verdict = "BLOCK" if audit.has_hard_blocker else "PASS"
@@ -435,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
             verdict=verdict,
             pr_title=args.pr_title,
             branch_name=branch_name,
-            models_used=f"{models_used} (dry-run)",
+            models_used=f"{configured_models} [dry-run]",
             audit=audit,
             report_body=report_body,
         )
@@ -451,13 +532,16 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    print(f"[INFO] Running PR verifier ({args.mode}) with key {mask_api_key(api_key)} | {models_used}")
+    print(
+        f"[INFO] Running PR verifier ({args.mode}) with key {mask_api_key(api_key)} "
+        f"| {configured_models}"
+    )
 
     rules_text = load_project_rules(repo_root)
     client = genai.Client(api_key=api_key)
 
     try:
-        verdict, report_body = run_planner_worker_verifier(
+        verdict, report_body, models_used = run_planner_worker_verifier(
             client=client,
             api_key=api_key,
             mode=args.mode,
@@ -469,6 +553,7 @@ def main(argv: list[str] | None = None) -> int:
             planner_model=planner_model,
             worker_model=worker_model,
             verifier_model=verifier_model,
+            verifier_fallback_model=verifier_fallback_model,
         )
     except RuntimeError as exc:
         print(f"[FAIL] {exc}")

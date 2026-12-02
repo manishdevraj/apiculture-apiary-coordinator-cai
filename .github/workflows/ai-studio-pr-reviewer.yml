@@ -36,6 +36,7 @@ jobs:
           PLANNER_MODEL: gemini-3.8-flash
           WORKER_MODEL: gemini-4-hydrogen
           VERIFIER_MODEL: gemini-3.8-flash
+          VERIFIER_FALLBACK_MODEL: gemini-2.5-flash
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |

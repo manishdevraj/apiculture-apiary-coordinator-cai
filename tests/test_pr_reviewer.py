@@ -135,3 +135,76 @@ def test_dry_run_mode_succeeds_offline() -> None:
     ):
         rc = review_pr.main(["--mode", "ci-verify", "--dry-run"])
     assert rc == 0
+
+
+def test_ci_verify_falls_back_on_503_high_demand(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    attempted_models: list[str] = []
+    fake_key = "AIzaSyFallbackTestKey4321"
+
+    class Stub503ThenPassClient:
+        def __init__(self, api_key: str) -> None:
+            self.models = SimpleNamespace(generate_content=self._gen)
+
+        @staticmethod
+        def _gen(model: str, contents: str) -> SimpleNamespace:
+            attempted_models.append(model)
+            if model == "gemini-3.8-flash":
+                raise RuntimeError(
+                    "503 UNAVAILABLE. This model is currently experiencing high demand."
+                )
+            return SimpleNamespace(text="Audit succeeded via fallback.\nVERDICT: PASS")
+
+    env = {
+        "GEMINI_API_KEY": fake_key,
+        "VERIFIER_MODEL": "gemini-3.8-flash",
+        "VERIFIER_FALLBACK_MODEL": "gemini-2.5-flash",
+    }
+    with (
+        patch.dict("os.environ", env, clear=True),
+        patch.object(review_pr, "load_dotenv"),
+        patch.object(review_pr, "get_changed_files", return_value=["scripts/review_pr.py"]),
+        patch.object(review_pr, "get_diff_text", return_value="+++ b/scripts/review_pr.py\n+pass\n"),
+        patch.object(review_pr, "get_current_branch", return_value="chore/ai-studio-pr-reviewer"),
+        patch.object(review_pr.genai, "Client", Stub503ThenPassClient),
+    ):
+        rc = review_pr.main(["--mode", "ci-verify", "--pr-title", "fallback test"])
+
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert attempted_models == ["gemini-3.8-flash", "gemini-2.5-flash"]
+    assert "verifier=gemini-2.5-flash" in out
+    assert "VERDICT: PASS" in out
+
+
+def test_ci_verify_does_not_swallow_non_transient_auth_errors() -> None:
+    attempted_models: list[str] = []
+    fake_key = "AIzaSyBadAuthKeyTest0000"
+
+    class StubAuthFailClient:
+        def __init__(self, api_key: str) -> None:
+            self.models = SimpleNamespace(generate_content=self._gen)
+
+        @staticmethod
+        def _gen(model: str, contents: str) -> SimpleNamespace:
+            attempted_models.append(model)
+            raise RuntimeError("401 UNAUTHENTICATED: API key not valid")
+
+    env = {
+        "GEMINI_API_KEY": fake_key,
+        "VERIFIER_MODEL": "gemini-3.8-flash",
+        "VERIFIER_FALLBACK_MODEL": "gemini-2.5-flash",
+    }
+    with (
+        patch.dict("os.environ", env, clear=True),
+        patch.object(review_pr, "load_dotenv"),
+        patch.object(review_pr, "get_changed_files", return_value=["scripts/review_pr.py"]),
+        patch.object(review_pr, "get_diff_text", return_value="+++ b/scripts/review_pr.py\n+pass\n"),
+        patch.object(review_pr, "get_current_branch", return_value="chore/ai-studio-pr-reviewer"),
+        patch.object(review_pr.genai, "Client", StubAuthFailClient),
+    ):
+        rc = review_pr.main(["--mode", "ci-verify", "--pr-title", "auth fail test"])
+
+    assert rc == 1
+    assert attempted_models == ["gemini-3.8-flash"]
