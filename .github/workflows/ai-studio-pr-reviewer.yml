@@ -1,0 +1,46 @@
+name: Group 58 Automated PR Verifier
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify-member-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install google-genai pydantic pytest
+
+      - name: Run Deterministic Pytest Suite
+        env:
+          LLM_MODE: mock
+        run: pytest -v
+
+      - name: Run Gemini Verifier Audit
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_FOR_CONV_AI_REVIEW }}
+          PLANNER_MODEL: gemini-3.8-flash
+          WORKER_MODEL: gemini-4-hydrogen
+          VERIFIER_MODEL: gemini-3.8-flash
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python scripts/agent_team_reviewer.py \
+            --mode ci-verify \
+            --base-ref origin/main \
+            --pr-title "${{ github.event.pull_request.title }}" \
+            --post-comment
