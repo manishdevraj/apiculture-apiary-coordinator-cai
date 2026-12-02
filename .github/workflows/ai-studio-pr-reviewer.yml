@@ -37,11 +37,23 @@ jobs:
           WORKER_MODEL: gemini-4-hydrogen
           VERIFIER_MODEL: gemini-3.8-flash
           VERIFIER_FALLBACK_MODEL: gemini-3.5-flash-lite
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           python scripts/agent_team_reviewer.py \
             --mode ci-verify \
             --base-ref origin/main \
             --pr-title "${{ github.event.pull_request.title }}" \
-            --post-comment
+            --summary-file verifier_summary.md
+
+      - name: Post Verifier Summary to PR
+        if: always() && hashFiles('verifier_summary.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('verifier_summary.md', 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });

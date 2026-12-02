@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,8 +14,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import scripts.agent_team_reviewer as agent_reviewer
+from scripts import agent_team_reviewer as atr
 from scripts import review_pr
+
+# ---------------------------------------------------------------------------
+# Tests for scripts/review_pr.py
+# ---------------------------------------------------------------------------
 
 
 def test_deterministic_checks_detect_leaked_key_and_tracked_env() -> None:
@@ -95,7 +100,7 @@ def test_full_mode_runs_planner_worker_verifier_in_order(
     assert "VERDICT: PASS" in out
 
 
-def test_ci_verify_blocks_on_verdict_block_and_agent_shim_delegates(
+def test_ci_verify_blocks_on_verdict_block(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     fake_key = "AIzaSyReviewerKeyTest9999"
@@ -120,7 +125,7 @@ def test_ci_verify_blocks_on_verdict_block_and_agent_shim_delegates(
         patch.object(review_pr, "get_current_branch", return_value="feat/m2-nlu"),
         patch.object(review_pr.genai, "Client", StubBlockClient),
     ):
-        rc = agent_reviewer.main(["--mode", "ci-verify", "--base-ref", "origin/main", "--pr-title", "test"])
+        rc = review_pr.main(["--mode", "ci-verify", "--base-ref", "origin/main", "--pr-title", "test"])
 
     out = capsys.readouterr().out
     assert rc == 1
@@ -208,3 +213,133 @@ def test_ci_verify_does_not_swallow_non_transient_auth_errors() -> None:
 
     assert rc == 1
     assert attempted_models == ["gemini-3.8-flash"]
+
+
+# ---------------------------------------------------------------------------
+# Tests for scripts/agent_team_reviewer.py (Pydantic structured pipeline)
+# ---------------------------------------------------------------------------
+
+
+def test_agent_team_path_safety_and_allowlists() -> None:
+    assert atr.is_path_safe_and_allowed("M1", "src/dialogue/state_schema.py") is True
+    assert atr.is_path_safe_and_allowed("M2", "src/nlu/extractor.py") is True
+    assert atr.is_path_safe_and_allowed("M2", "tests/test_nlu.py") is True
+    assert atr.is_path_safe_and_allowed("M3", "data/seed_apiary_hives.json") is True
+    assert atr.is_path_safe_and_allowed("M4", "requirements.txt") is True
+    assert atr.is_path_safe_and_allowed("M4", ".env.example") is True
+
+    # Reject traversal, absolute paths, and cross-member writes
+    assert atr.is_path_safe_and_allowed("M2", "../etc/passwd") is False
+    assert atr.is_path_safe_and_allowed("M2", "src/nlu/../../data/state.json") is False
+    assert atr.is_path_safe_and_allowed("M2", "/tmp/evil.py") is False
+    assert atr.is_path_safe_and_allowed("M2", "src/domain/rules_engine.py") is False
+    assert atr.is_path_safe_and_allowed("M4", ".env") is False
+
+
+def test_agent_team_member_inference() -> None:
+    assert atr.infer_member(member_arg="m1") == "M1"
+    assert atr.infer_member(pr_title="[M2] Implement NLU extractor") == "M2"
+    assert atr.infer_member(branch_name="feat/m3-domain") == "M3"
+    assert atr.infer_member(pr_title="chore: update docs", branch_name="chore/docs") is None
+
+
+def test_agent_team_worker_blocks_unsafe_paths_and_verifier_forces_fail(tmp_path: Path) -> None:
+    (tmp_path / "src" / "nlu").mkdir(parents=True)
+    plan = atr.ExecutionPlan(
+        member="M2",
+        target_files=["src/nlu/helper.py"],
+        implementation_steps=["Add helper"],
+        edge_cases_to_cover=["Empty string"],
+    )
+    patch_payload = atr.CodePatch(
+        files=[
+            atr.FilePatch(path="src/nlu/helper.py", content="VALUE = 42\n"),
+            atr.FilePatch(path="../escape.py", content="BAD\n"),
+            atr.FilePatch(path="src/domain/rules_engine.py", content="BAD\n"),
+        ],
+        summary="Worker patch with unsafe paths",
+    )
+    pass_report = atr.VerificationReport(
+        verdict="PASS",
+        ownership_violations=[],
+        rubric_issues=[],
+        test_summary="all passed",
+        actionable_fixes=[],
+    )
+
+    def fake_generate(model: str, contents: str, config: object) -> SimpleNamespace:
+        schema = getattr(config, "response_schema", None)
+        if schema is atr.CodePatch:
+            return SimpleNamespace(parsed=patch_payload)
+        return SimpleNamespace(parsed=pass_report)
+
+    stub_client = SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate))
+
+    with patch.object(atr, "REPO_ROOT", tmp_path):
+        blocked = atr.run_worker(stub_client, "M2", plan)
+        assert blocked == ["../escape.py", "src/domain/rules_engine.py"]
+        assert (tmp_path / "src" / "nlu" / "helper.py").read_text(encoding="utf-8") == "VALUE = 42\n"
+        assert not (tmp_path / "src" / "domain" / "rules_engine.py").exists()
+
+        # Deterministic ownership violation must override LLM PASS to FAIL
+        with patch.object(
+            atr.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=0, stdout="ok", stderr=""),
+        ):
+            rep_own = atr.run_verifier(
+                stub_client, "M2", "diff", ["src/domain/rules_engine.py"], plan=plan
+            )
+        assert rep_own.verdict == "FAIL"
+        assert len(rep_own.ownership_violations) == 1
+
+        # Deterministic pytest failure must override LLM PASS to FAIL
+        with patch.object(
+            atr.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=1, stdout="1 failed", stderr=""),
+        ):
+            rep_test = atr.run_verifier(stub_client, "M2", "diff", ["src/nlu/helper.py"], plan=plan)
+        assert rep_test.verdict == "FAIL"
+
+
+def test_agent_team_ci_verify_writes_summary_and_fails_on_unknown_member(tmp_path: Path) -> None:
+    summary_file = tmp_path / "verifier_summary.md"
+    pass_rep = atr.VerificationReport(
+        verdict="PASS",
+        ownership_violations=[],
+        rubric_issues=[],
+        test_summary="34 passed",
+        actionable_fixes=[],
+    )
+    stub_client = SimpleNamespace(
+        models=SimpleNamespace(generate_content=lambda model, contents, config: SimpleNamespace(parsed=pass_rep))
+    )
+
+    with (
+        patch.dict(os.environ, {"GEMINI_API_KEY": "AIzaSyTeamKeyTest1234"}, clear=True),
+        patch.object(atr, "load_dotenv"),
+        patch.object(atr.genai, "Client", return_value=stub_client),
+        patch.object(atr, "get_git_diff_and_files", return_value=(["src/nlu/extractor.py"], "+ok")),
+        patch.object(
+            atr.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=0, stdout="ok", stderr=""),
+        ),
+    ):
+        rc = atr.main(
+            [
+                "--mode",
+                "ci-verify",
+                "--pr-title",
+                "[M2] NLU update",
+                "--summary-file",
+                str(summary_file),
+            ]
+        )
+        assert rc == 0
+        assert summary_file.is_file()
+        assert "`PASS`" in summary_file.read_text(encoding="utf-8")
+
+        with patch.object(atr, "get_current_branch", return_value="chore/misc"):
+            assert atr.main(["--mode", "ci-verify", "--pr-title", "misc update"]) == 1
