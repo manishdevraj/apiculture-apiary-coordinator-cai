@@ -1,16 +1,25 @@
-"""Intent and slot extraction with JSON repair and deterministic fallback."""
+"""Step 3 Multi-Action & Context-Aware Intent/Slot Extractor for ApiGuard (Member 2).
+
+Combines preprocessed apiculture text (`PreprocessedInput`), multi-turn `dialogue_state`
+slot carryover, LLM JSON extraction (`LLMClient`), markdown/prose JSON repair with
+`TelemetryRecord.json_repaired` tracking, and deterministic mock/fallback extraction.
+"""
 
 from __future__ import annotations
 
 import ast
 import json
 import re
+import time
 from typing import Any
 
-from pydantic import BaseModel, Field
-
+from src.nlu import (
+    ExtractedAction,
+    ExtractionResult,
+    PreprocessedInput,
+    TelemetryRecord,
+)
 from src.nlu.llm_client import LLMClient, LLMClientError
-from src.nlu.preprocessor import extract_hive_ids, normalize_hive_id, preprocess_input
 
 VALID_INTENTS: tuple[str, ...] = (
     "LOG_INSPECTION",
@@ -18,162 +27,101 @@ VALID_INTENTS: tuple[str, ...] = (
     "QUERY_HIVE_STATUS",
     "QUERY_ELIGIBILITY",
     "QUEUE_MAINTENANCE",
+    "BLOCKED_INPUT",
 )
 
-_UNKNOWN_INTENT = "UNKNOWN"
-
-_EXTRACTION_SYSTEM_PROMPT = """You are the NLU intent and slot extractor for ApiGuard (Apiculture Apiary Inspection & Colony-Intervention Coordinator).
-Return ONLY a single valid JSON object with exact keys:
+_EXTRACTION_SYSTEM_PROMPT = """You are the NLU Intent & Slot Extractor for ApiGuard (Apiculture Apiary Inspection & Colony-Intervention Coordinator).
+Return ONLY a single valid JSON object matching this schema:
 {
-  "intent": "LOG_INSPECTION" | "APPLY_TREATMENT" | "QUERY_HIVE_STATUS" | "QUERY_ELIGIBILITY" | "QUEUE_MAINTENANCE" | "UNKNOWN",
-  "slots": { ... },
+  "actions": [
+    {"intent": "LOG_INSPECTION" | "APPLY_TREATMENT" | "QUERY_HIVE_STATUS" | "QUERY_ELIGIBILITY" | "QUEUE_MAINTENANCE", "slots": {...}}
+  ],
   "ambiguity_flag": true | false,
-  "missing_slots": [ ... ]
+  "missing_slots": ["hive_id", ...],
+  "clarification_reason": null | "concise explanation"
 }
 Rules:
-- Allowed slots: hive_id, apiary_id, inspection_date, treatment_date, queen_status, brood_pattern, varroa_mite_count, honey_supers_on, treatment_agent, intervention_type, apiary_lead_approved, notes.
-- Normalize treatment_agent to AMITRAZ, OXALIC_ACID, FORMIC_ACID, THYMOL, FLUVALINATE, or COUMAPHOS when mentioned.
-- Normalize intervention_type to REQUEENING, COLONY_SPLIT, BROOD_DESTRUCTION, REMOVE_HONEY_SUPERS, ADD_HONEY_SUPERS, or FRAME_REPLACEMENT when mentioned.
-- Never guess hive_id if missing from both the utterance and session context; set ambiguity_flag to true and include "hive_id" in missing_slots.
-- Do not perform treatment cooldown math or compatibility verdicts; only extract entities."""
+- Support compound utterances by emitting multiple ordered objects in `actions` (e.g., LOG_INSPECTION followed by QUEUE_MAINTENANCE).
+- Inherit active_hive_id / active_yard from dialogue_state when omitted in follow-up turns.
+- If hive_id or treatment_agent is missing or ambiguous (e.g., "the weak hive", "acid"), set ambiguity_flag=true, populate missing_slots, and provide clarification_reason.
+- Do not perform treatment cooldown arithmetic or chemical compatibility verdicts."""
 
-# Regex patterns for deterministic rule-assisted extraction and fallback recovery.
-_APIARY_ID_RE = re.compile(r"\bAPIARY-[A-Z]+-\d+\b", flags=re.IGNORECASE)
-_ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+# JSON repair patterns for compact 7B local models.
+_CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", flags=re.IGNORECASE | re.DOTALL)
+_TRAILING_COMMA_RE = re.compile(r",\s*([}\]])")
+
+# Deterministic extraction patterns for apiculture observations, treatments, and maintenance.
 _VARROA_RE = re.compile(
     r"(?:varroa(?:\s+mite)?(?:\s+count)?\s*(?:is|at|of|=|:)?\s*(\d+(?:\.\d+)?)"
     r"|mite\s+count\s*(?:is|at|of|=|:)?\s*(\d+(?:\.\d+)?)"
     r"|(\d+(?:\.\d+)?)\s*(?:%|percent)?\s*(?:varroa\s+)?mites?\b)",
     flags=re.IGNORECASE,
 )
-_AMBIGUOUS_REF_RE = re.compile(
-    r"\b(?:the|that|this)\s+(?:hive|colony|box)\b|\b(?:it|them)\b",
+_FRAME_COUNT_RE = re.compile(
+    r"\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+frames?\b",
     flags=re.IGNORECASE,
 )
+_WORD_TO_INT: dict[str, int] = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+}
 
-_TREATMENT_ALIASES: tuple[tuple[str, str], ...] = (
-    ("amitraz", "AMITRAZ"),
-    ("apivar", "AMITRAZ"),
-    ("oxalic acid", "OXALIC_ACID"),
-    ("oxalic", "OXALIC_ACID"),
-    ("oav", "OXALIC_ACID"),
-    ("formic acid", "FORMIC_ACID"),
-    ("formic pro", "FORMIC_ACID"),
-    ("formic", "FORMIC_ACID"),
-    ("maqs", "FORMIC_ACID"),
-    ("thymol", "THYMOL"),
-    ("apilife", "THYMOL"),
-    ("fluvalinate", "FLUVALINATE"),
-    ("apistan", "FLUVALINATE"),
-    ("coumaphos", "COUMAPHOS"),
-    ("checkmite", "COUMAPHOS"),
+_DISEASE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("chalkbrood", re.compile(r"\bchalkbrood\b", flags=re.IGNORECASE)),
+    ("american_foulbrood", re.compile(r"\b(?:american\s+foulbrood|afb)\b", flags=re.IGNORECASE)),
+    ("european_foulbrood", re.compile(r"\b(?:european\s+foulbrood|efb)\b", flags=re.IGNORECASE)),
+    ("nosema", re.compile(r"\bnosema\b", flags=re.IGNORECASE)),
+    ("wax_moth", re.compile(r"\bwax\s+moths?\b", flags=re.IGNORECASE)),
+    ("small_hive_beetle", re.compile(r"\bsmall\s+hive\s+beetles?\b", flags=re.IGNORECASE)),
 )
 
-_MAINTENANCE_ALIASES: tuple[tuple[str, str], ...] = (
-    ("requeening", "REQUEENING"),
-    ("requeen", "REQUEENING"),
-    ("new queen", "REQUEENING"),
-    ("colony split", "COLONY_SPLIT"),
-    ("split colony", "COLONY_SPLIT"),
-    ("split the hive", "COLONY_SPLIT"),
-    ("split", "COLONY_SPLIT"),
-    ("brood destruction", "BROOD_DESTRUCTION"),
-    ("destroy brood", "BROOD_DESTRUCTION"),
-    ("burn frames", "BROOD_DESTRUCTION"),
-    ("remove honey supers", "REMOVE_HONEY_SUPERS"),
-    ("remove supers", "REMOVE_HONEY_SUPERS"),
-    ("pull supers", "REMOVE_HONEY_SUPERS"),
-    ("add honey supers", "ADD_HONEY_SUPERS"),
-    ("add supers", "ADD_HONEY_SUPERS"),
-    ("add super", "ADD_HONEY_SUPERS"),
-    ("replace frames", "FRAME_REPLACEMENT"),
-    ("frame replacement", "FRAME_REPLACEMENT"),
+_MAINTENANCE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("comb_replacement", re.compile(r"\b(?:comb\s+replacement|replace\s+(?:the\s+)?comb|frame\s+replacement|replace\s+frames?)\b", flags=re.IGNORECASE)),
+    ("requeening", re.compile(r"\b(?:requeening|requeen|new\s+queen)\b", flags=re.IGNORECASE)),
+    ("colony_split", re.compile(r"\b(?:colony\s+split|split\s+(?:the\s+)?(?:colony|hive))\b", flags=re.IGNORECASE)),
+    ("brood_destruction", re.compile(r"\b(?:brood\s+destruction|destroy\s+brood|burn\s+frames?)\b", flags=re.IGNORECASE)),
+    ("remove_honey_supers", re.compile(r"\b(?:remove|pull)\s+(?:the\s+)?(?:honey\s+)?supers?\b", flags=re.IGNORECASE)),
+    ("add_honey_supers", re.compile(r"\badd\s+(?:a\s+)?(?:honey\s+)?supers?\b", flags=re.IGNORECASE)),
 )
 
-_CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", flags=re.IGNORECASE | re.DOTALL)
-_TRAILING_COMMA_RE = re.compile(r",\s*([}\]])")
-
-
-class ExtractionResult(BaseModel):
-    """Structured NLU extraction payload consumed by the dialogue manager."""
-
-    intent: str = _UNKNOWN_INTENT
-    slots: dict[str, Any] = Field(default_factory=dict)
-    ambiguity_flag: bool = False
-    missing_slots: list[str] = Field(default_factory=list)
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "intent": self.intent,
-            "slots": dict(self.slots),
-            "ambiguity_flag": self.ambiguity_flag,
-            "missing_slots": list(self.missing_slots),
-        }
-
-
-def repair_and_parse_json(raw_output: str) -> dict[str, Any] | None:
-    """Attempt to recover a JSON object from fenced, prose-wrapped, or malformed LLM output."""
-    if not isinstance(raw_output, str) or not raw_output.strip():
-        return None
-
-    candidate = raw_output.strip()
-
-    # 1. Strip markdown code fences if present.
-    fence_match = _CODE_FENCE_RE.search(candidate)
-    if fence_match:
-        candidate = fence_match.group(1).strip()
-
-    # 2. Try direct JSON parse first.
-    parsed = _try_json_loads(candidate)
-    if isinstance(parsed, dict):
-        return parsed
-
-    # 3. Extract the outermost JSON object substring if surrounded by conversational prose.
-    start = candidate.find("{")
-    if start == -1:
-        return None
-    end = candidate.rfind("}")
-    snippet = candidate[start : end + 1] if end > start else candidate[start:]
-
-    # 4. Repair trailing commas and unbalanced closing braces/brackets.
-    repaired = _TRAILING_COMMA_RE.sub(r"\1", snippet)
-    repaired = _close_unbalanced_delimiters(repaired)
-
-    parsed = _try_json_loads(repaired)
-    if isinstance(parsed, dict):
-        return parsed
-
-    # 5. Handle Python-style dict output (single quotes, True/False/None) safely via ast.literal_eval.
-    try:
-        literal = ast.literal_eval(repaired)
-        if isinstance(literal, dict):
-            return literal
-    except (SyntaxError, ValueError):
-        pass
-
-    # 6. Last attempt: replace JSON lowercase booleans/null in single-quoted dict strings.
-    py_style = re.sub(r"\btrue\b", "True", repaired)
-    py_style = re.sub(r"\bfalse\b", "False", py_style)
-    py_style = re.sub(r"\bnull\b", "None", py_style)
-    try:
-        literal = ast.literal_eval(py_style)
-        if isinstance(literal, dict):
-            return literal
-    except (SyntaxError, ValueError):
-        return None
-
-    return None
-
-
-def _try_json_loads(text: str) -> Any:
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        return None
+_ELIGIBILITY_RE = re.compile(
+    r"\b(?:eligible|eligibility|safe\s+to|can\s+(?:i|we)\s+(?:apply|treat|use)|allowed\s+to|ready\s+for|cooldown|withdrawal|compatible)\b",
+    flags=re.IGNORECASE,
+)
+_MAINTENANCE_VERB_RE = re.compile(
+    r"\b(?:queue|schedule|maintenance|comb\s+replacement|requeen|requeening|colony\s+split|brood\s+destruction|remove\s+(?:honey\s+)?supers?|add\s+(?:honey\s+)?supers?)\b",
+    flags=re.IGNORECASE,
+)
+_TREATMENT_VERB_RE = re.compile(
+    r"\b(?:apply|treat|administer|dose|dribble|install\s+(?:strips?|formic|amitraz)|miticide|treatment)\b",
+    flags=re.IGNORECASE,
+)
+_INSPECTION_VERB_RE = re.compile(
+    r"\b(?:log|record|inspect|inspection|observed|observation|signs?|chalkbrood|foulbrood|nosema|brood|queen|varroa|mite)\b",
+    flags=re.IGNORECASE,
+)
+_STATUS_VERB_RE = re.compile(
+    r"\b(?:status|check|show|history|summary|report|details|what\s+is|how\s+is)\b",
+    flags=re.IGNORECASE,
+)
+_AMBIGUOUS_HIVE_REF_RE = re.compile(
+    r"\b(?:the|that|this)\s+(?:weak\s+|strong\s+|sick\s+|queenless\s+)?(?:hive|colony|box)\b|\b(?:it|them)\b",
+    flags=re.IGNORECASE,
+)
+_UNSPECIFIED_ACID_RE = re.compile(r"\bacid\b", flags=re.IGNORECASE)
+_CLAUSE_SPLIT_RE = re.compile(r"\s*(?:;|\band\s+then\b|\band\s+also\b|\band\b)\s*", flags=re.IGNORECASE)
 
 
 def _close_unbalanced_delimiters(text: str) -> str:
-    """Append missing closing brackets/braces for truncated local-LLM JSON responses."""
+    """Append missing closing brackets/braces for truncated compact-LLM JSON output."""
     stack: list[str] = []
     in_string = False
     quote_char = ""
@@ -208,276 +156,480 @@ def _close_unbalanced_delimiters(text: str) -> str:
     return repaired
 
 
-def rule_assisted_extract(
-    normalized_text: str,
-    *,
-    session_context: dict[str, Any] | None = None,
-) -> ExtractionResult:
-    """Deterministic intent and slot extraction used for mock mode and LLM fallback."""
-    text_lower = normalized_text.lower()
+def _parse_json_with_repair(raw_text: str) -> tuple[dict[str, Any], bool]:
+    """Parse JSON from LLM output, repairing markdown fences, prose, or trailing commas.
+
+    Returns `(parsed_dict, repaired_flag)` where `repaired_flag` is `True` whenever
+    any repair step (fence stripping, prose extraction, comma cleanup, delimiter closing,
+    or literal evaluation) was required.
+    """
+    if not isinstance(raw_text, str) or not raw_text.strip():
+        raise ValueError("Empty LLM output; cannot parse JSON.")
+
+    stripped = raw_text.strip()
+
+    # 1. Clean direct JSON parse (no repair required).
+    try:
+        direct = json.loads(stripped)
+        if isinstance(direct, dict):
+            return direct, False
+    except json.JSONDecodeError:
+        pass
+
+    candidate = stripped
+
+    # 2. Strip markdown code fences if present.
+    fence_match = _CODE_FENCE_RE.search(candidate)
+    if fence_match:
+        candidate = fence_match.group(1).strip()
+        try:
+            fenced_parsed = json.loads(candidate)
+            if isinstance(fenced_parsed, dict):
+                return fenced_parsed, True
+        except json.JSONDecodeError:
+            pass
+
+    # 3. Extract outermost JSON object from surrounding conversational prose.
+    start = candidate.find("{")
+    if start == -1:
+        raise ValueError("No JSON object found in LLM output.")
+    end = candidate.rfind("}")
+    snippet = candidate[start : end + 1] if end > start else candidate[start:]
+
+    # 4. Repair trailing commas and truncated closing braces/brackets.
+    repaired = _TRAILING_COMMA_RE.sub(r"\1", snippet)
+    repaired = _close_unbalanced_delimiters(repaired)
+    try:
+        repaired_parsed = json.loads(repaired)
+        if isinstance(repaired_parsed, dict):
+            return repaired_parsed, True
+    except json.JSONDecodeError:
+        pass
+
+    # 5. Safely recover Python-style single-quoted dict literals.
+    py_style = re.sub(r"\btrue\b", "True", repaired)
+    py_style = re.sub(r"\bfalse\b", "False", py_style)
+    py_style = re.sub(r"\bnull\b", "None", py_style)
+    try:
+        literal = ast.literal_eval(py_style)
+        if isinstance(literal, dict):
+            return literal, True
+    except (SyntaxError, ValueError) as exc:
+        raise ValueError("Failed to repair malformed JSON from LLM output.") from exc
+
+    raise ValueError("Parsed LLM output is not a JSON object.")
+
+
+def _extract_inspection_slots(text: str) -> dict[str, Any]:
+    """Extract structured inspection observation slots from a clause or utterance."""
     slots: dict[str, Any] = {}
+    lower = text.lower()
 
-    # Hive & apiary identifiers.
-    hive_ids = extract_hive_ids(normalized_text)
-    if len(hive_ids) == 1:
-        slots["hive_id"] = hive_ids[0]
-    elif len(hive_ids) > 1:
-        slots["candidate_hive_ids"] = hive_ids
-
-    apiary_match = _APIARY_ID_RE.search(normalized_text)
-    if apiary_match:
-        slots["apiary_id"] = apiary_match.group(0).upper()
-
-    # Treatment agent.
-    for alias, canonical in _TREATMENT_ALIASES:
-        if re.search(rf"\b{re.escape(alias)}\b", text_lower):
-            slots["treatment_agent"] = canonical
-            break
-
-    # Maintenance / invasive colony intervention type.
-    for alias, canonical in _MAINTENANCE_ALIASES:
-        if re.search(rf"\b{re.escape(alias)}\b", text_lower):
-            slots["intervention_type"] = canonical
-            break
-
-    # Queen status.
-    if re.search(r"\b(queenless|no queen|queen missing|missing queen)\b", text_lower):
+    if re.search(r"\b(?:queenless|no\s+queen|queen\s+missing|missing\s+queen)\b", lower):
         slots["queen_status"] = "MISSING"
-    elif re.search(r"\bvirgin queen\b", text_lower):
+    elif re.search(r"\bvirgin\s+queen\b", lower):
         slots["queen_status"] = "VIRGIN"
-    elif re.search(r"\b(queen sighted|queen seen|saw queen|queen present|queen right)\b", text_lower):
+    elif re.search(r"\b(?:queen\s+sighted|queen\s+seen|saw\s+queen|queen\s+present|queen\s+right)\b", lower):
         slots["queen_status"] = "SIGHTED"
 
-    # Brood pattern.
     for pattern in ("solid", "moderate", "spotty"):
-        if re.search(rf"\b{pattern}\s+brood\b|\bbrood(?:\s+pattern)?\s*(?:is|:|=)?\s*{pattern}\b", text_lower):
+        if re.search(rf"\b{pattern}\s+brood\b|\bbrood(?:\s+pattern)?\s*(?:is|:|=)?\s*{pattern}\b", lower):
             slots["brood_pattern"] = pattern.upper()
             break
-    if "brood_pattern" not in slots and re.search(r"\bno\s+brood\b|\bbrood\s*(?:is|:|=)?\s*none\b", text_lower):
+    if "brood_pattern" not in slots and re.search(r"\bno\s+brood\b|\bbrood\s*(?:is|:|=)?\s*none\b", lower):
         slots["brood_pattern"] = "NONE"
 
-    # Varroa mite count.
-    varroa_match = _VARROA_RE.search(normalized_text)
+    varroa_match = _VARROA_RE.search(text)
     if varroa_match:
         raw_num = next(g for g in varroa_match.groups() if g is not None)
         slots["varroa_mite_count"] = float(raw_num)
 
-    # Honey supers status.
-    if re.search(r"\b(no honey supers|no supers|supers off|supers removed|without supers)\b", text_lower):
+    if re.search(r"\b(?:no\s+honey\s+supers|no\s+supers|supers\s+off|supers\s+removed|without\s+supers)\b", lower):
         slots["honey_supers_on"] = False
-    elif re.search(r"\b(honey supers?(?:\s+are)?\s+on|supers?\s+on|with\s+(?:honey\s+)?supers?)\b", text_lower):
+    elif re.search(r"\b(?:honey\s+supers?(?:\s+are)?\s+on|supers?\s+on|with\s+(?:honey\s+)?supers?)\b", lower):
         slots["honey_supers_on"] = True
 
-    # Apiary-lead approval mention.
-    if re.search(r"\b(apiary[- ]lead approved|lead approved|approved by apiary lead)\b", text_lower):
-        slots["apiary_lead_approved"] = True
+    diseases = [name for name, pat in _DISEASE_PATTERNS if pat.search(text)]
+    if diseases:
+        slots["disease_signs"] = diseases[0] if len(diseases) == 1 else diseases
 
-    # Intent classification.
-    intent = _classify_intent(text_lower, slots)
+    frame_match = _FRAME_COUNT_RE.search(text)
+    if frame_match:
+        token = frame_match.group(1).lower()
+        slots["affected_frames"] = _WORD_TO_INT[token] if token in _WORD_TO_INT else int(token)
 
-    # Date slot mapped according to intent.
-    date_match = _ISO_DATE_RE.search(normalized_text)
-    if date_match:
-        if intent == "LOG_INSPECTION":
-            slots["inspection_date"] = date_match.group(1)
-        elif intent in ("APPLY_TREATMENT", "QUERY_ELIGIBILITY"):
-            slots["treatment_date"] = date_match.group(1)
-        else:
-            slots["scheduled_date"] = date_match.group(1)
-
-    return _finalize_extraction(
-        intent=intent,
-        slots=slots,
-        normalized_text=normalized_text,
-        hive_ids=hive_ids,
-        llm_ambiguity_flag=False,
-        session_context=session_context,
-    )
+    return slots
 
 
-def _classify_intent(text_lower: str, slots: dict[str, Any]) -> str:
-    """Determine intent deterministically from apiculture phrasing and extracted slots."""
-    # 1. Eligibility / safety / cooldown queries.
-    if re.search(
-        r"\b(eligible|eligibility|safe to|can i apply|can we apply|allowed to|ready for|cooldown|withdrawal|compatible|can we treat|can i treat)\b",
-        text_lower,
-    ):
+def _extract_maintenance_action(text: str) -> str | None:
+    """Return canonical maintenance action name if mentioned in `text`."""
+    for canonical, pattern in _MAINTENANCE_PATTERNS:
+        if pattern.search(text):
+            return canonical
+    return None
+
+
+def _resolve_context_slots(
+    preprocessed: PreprocessedInput,
+    dialogue_state: dict[str, Any] | None,
+) -> tuple[str | None, str | None]:
+    """Resolve effective hive_id and yard using utterance first, then dialogue_state."""
+    state = dialogue_state or {}
+    hive_id: str | None = None
+    if len(preprocessed.detected_hive_ids) == 1:
+        hive_id = preprocessed.detected_hive_ids[0]
+    elif len(preprocessed.detected_hive_ids) == 0:
+        inherited_hive = state.get("active_hive_id") or state.get("hive_id")
+        if isinstance(inherited_hive, str) and inherited_hive.strip():
+            hive_id = inherited_hive.strip()
+
+    yard: str | None = preprocessed.detected_yard
+    if not yard:
+        inherited_yard = state.get("active_yard") or state.get("yard")
+        if isinstance(inherited_yard, str) and inherited_yard.strip():
+            yard = inherited_yard.strip()
+
+    return hive_id, yard
+
+
+def _classify_clause_intent(clause: str, has_canonical_agent: bool) -> str | None:
+    """Classify a single utterance clause into one of the 5 apiculture intents."""
+    if _ELIGIBILITY_RE.search(clause):
         return "QUERY_ELIGIBILITY"
 
-    # 2. Maintenance / invasive colony actions.
-    if "intervention_type" in slots or re.search(
-        r"\b(queue|schedule|maintenance|requeen|colony split|brood destruction|remove supers|add super)\b",
-        text_lower,
-    ):
+    has_maint = _extract_maintenance_action(clause) is not None or bool(
+        _MAINTENANCE_VERB_RE.search(clause)
+    )
+    if has_maint:
         return "QUEUE_MAINTENANCE"
 
-    # 3. Treatment application.
-    if "treatment_agent" in slots or re.search(
-        r"\b(apply|treat|administer|dose|strip|miticide|treatment)\b",
-        text_lower,
-    ):
+    has_treat = (
+        has_canonical_agent
+        or bool(_TREATMENT_VERB_RE.search(clause))
+        or bool(_UNSPECIFIED_ACID_RE.search(clause))
+    )
+    if has_treat and not _INSPECTION_VERB_RE.search(clause):
+        return "APPLY_TREATMENT"
+    if has_treat and _TREATMENT_VERB_RE.search(clause):
         return "APPLY_TREATMENT"
 
-    # 4. Inspection logging.
-    has_observation = any(
-        k in slots for k in ("queen_status", "brood_pattern", "varroa_mite_count", "honey_supers_on")
-    )
-    if has_observation or re.search(r"\b(log|record|inspect|inspection|observed|observation)\b", text_lower):
+    insp_slots = _extract_inspection_slots(clause)
+    if insp_slots or _INSPECTION_VERB_RE.search(clause):
         return "LOG_INSPECTION"
 
-    # 5. Hive / apiary status query.
-    if re.search(r"\b(status|check|show|history|summary|report|details|what is|how is)\b", text_lower):
+    if _STATUS_VERB_RE.search(clause):
         return "QUERY_HIVE_STATUS"
 
-    return _UNKNOWN_INTENT
+    return None
 
 
-def _compute_missing_slots(
+def _build_action_slots(
     intent: str,
-    effective_slots: dict[str, Any],
-) -> list[str]:
-    """Compute required slots still missing after merging session context."""
-    missing: list[str] = []
+    clause: str,
+    *,
+    hive_id: str | None,
+    yard: str | None,
+    preprocessed: PreprocessedInput,
+) -> dict[str, Any]:
+    """Assemble clean slot dictionary for a single extracted action."""
+    slots: dict[str, Any] = {}
+    if hive_id:
+        slots["hive_id"] = hive_id
+    if yard:
+        slots["yard"] = yard
 
     if intent == "LOG_INSPECTION":
-        if not effective_slots.get("hive_id"):
-            missing.append("hive_id")
-        has_obs = any(
-            effective_slots.get(field) is not None
-            for field in ("brood_pattern", "varroa_mite_count", "queen_status")
-        )
-        if not has_obs:
-            missing.extend(["brood_pattern", "varroa_mite_count"])
-    elif intent == "APPLY_TREATMENT":
-        if not effective_slots.get("hive_id"):
-            missing.append("hive_id")
-        if not effective_slots.get("treatment_agent"):
-            missing.append("treatment_agent")
-    elif intent == "QUERY_HIVE_STATUS":
-        if not effective_slots.get("hive_id") and not effective_slots.get("apiary_id"):
-            missing.append("hive_id")
-    elif intent == "QUERY_ELIGIBILITY":
-        if not effective_slots.get("hive_id"):
-            missing.append("hive_id")
-        if not effective_slots.get("treatment_agent"):
-            missing.append("treatment_agent")
+        slots.update(_extract_inspection_slots(clause))
+        if preprocessed.resolved_dates:
+            slots["inspection_date"] = preprocessed.resolved_dates[0]
+        slots["notes"] = clause.strip()
+    elif intent in ("APPLY_TREATMENT", "QUERY_ELIGIBILITY"):
+        if preprocessed.canonical_agents:
+            slots["treatment_agent"] = preprocessed.canonical_agents[0]
+        if preprocessed.resolved_dates:
+            slots["treatment_date"] = preprocessed.resolved_dates[0]
     elif intent == "QUEUE_MAINTENANCE":
-        if not effective_slots.get("hive_id"):
-            missing.append("hive_id")
-        if not effective_slots.get("intervention_type"):
-            missing.append("intervention_type")
+        maint_action = _extract_maintenance_action(clause)
+        if maint_action:
+            slots["maintenance_action"] = maint_action
+        if preprocessed.resolved_dates:
+            slots["scheduled_date"] = preprocessed.resolved_dates[0]
+        if re.search(r"\b(?:apiary[- ]lead\s+approved|lead\s+approved)\b", clause, flags=re.IGNORECASE):
+            slots["apiary_lead_approved"] = True
+    elif intent == "QUERY_HIVE_STATUS" and preprocessed.resolved_dates:
+        slots["date"] = preprocessed.resolved_dates[0]
 
-    return missing
+    return slots
 
 
-def _finalize_extraction(
+def _finalize_result(
+    actions: list[ExtractedAction],
     *,
-    intent: str,
-    slots: dict[str, Any],
-    normalized_text: str,
-    hive_ids: list[str],
-    llm_ambiguity_flag: bool,
-    session_context: dict[str, Any] | None,
+    preprocessed: PreprocessedInput,
+    dialogue_state: dict[str, Any] | None,
+    llm_ambiguity_flag: bool = False,
+    llm_missing_slots: list[str] | None = None,
+    llm_clarification_reason: str | None = None,
 ) -> ExtractionResult:
-    """Normalize extracted slots, compute missing slots, and set ambiguity_flag."""
-    clean_intent = intent.strip().upper() if isinstance(intent, str) else _UNKNOWN_INTENT
-    if clean_intent not in VALID_INTENTS:
-        clean_intent = _UNKNOWN_INTENT
+    """Apply dialogue_state carryover, validate missing slots, and set ambiguity flags."""
+    hive_id, yard = _resolve_context_slots(preprocessed, dialogue_state)
 
-    clean_slots = {k: v for k, v in slots.items() if v is not None}
+    enriched_actions: list[ExtractedAction] = []
+    for action in actions:
+        intent = action.intent.strip().upper()
+        if intent not in VALID_INTENTS:
+            continue
+        merged_slots = {k: v for k, v in action.slots.items() if v is not None}
+        if "hive_id" not in merged_slots and hive_id:
+            merged_slots["hive_id"] = hive_id
+        if "yard" not in merged_slots and yard:
+            merged_slots["yard"] = yard
+        if (
+            intent in ("APPLY_TREATMENT", "QUERY_ELIGIBILITY")
+            and "treatment_agent" not in merged_slots
+            and preprocessed.canonical_agents
+        ):
+            merged_slots["treatment_agent"] = preprocessed.canonical_agents[0]
+        enriched_actions.append(ExtractedAction(intent=intent, slots=merged_slots))
 
-    # Normalize hive_id inside slots if present.
-    if isinstance(clean_slots.get("hive_id"), str) and clean_slots["hive_id"].strip():
-        clean_slots["hive_id"] = normalize_hive_id(clean_slots["hive_id"])
-    elif len(hive_ids) == 1:
-        clean_slots["hive_id"] = hive_ids[0]
+    missing_slots: list[str] = list(llm_missing_slots or [])
+    reasons: list[str] = []
+    if llm_clarification_reason:
+        reasons.append(llm_clarification_reason)
 
-    # Merge session context only for missing-slot / ambiguity checks (do not overwrite current-turn slots).
-    effective_slots: dict[str, Any] = {}
-    if session_context:
-        effective_slots.update({k: v for k, v in session_context.items() if v is not None})
-    effective_slots.update(clean_slots)
+    def _add_missing(slot_name: str, reason: str) -> None:
+        if slot_name not in missing_slots:
+            missing_slots.append(slot_name)
+        if reason not in reasons:
+            reasons.append(reason)
 
-    missing_slots = _compute_missing_slots(clean_intent, effective_slots)
+    if len(preprocessed.detected_hive_ids) > 1:
+        _add_missing(
+            "hive_id",
+            f"Multiple hives mentioned ({', '.join(preprocessed.detected_hive_ids)}); specify one hive_id.",
+        )
 
-    has_multiple_hives = len(hive_ids) > 1
-    has_unresolved_ref = bool(_AMBIGUOUS_REF_RE.search(normalized_text)) and not effective_slots.get("hive_id")
+    for action in enriched_actions:
+        if action.intent == "BLOCKED_INPUT":
+            continue
+        if not action.slots.get("hive_id") and (
+            action.intent != "QUERY_HIVE_STATUS" or not action.slots.get("yard")
+        ):
+            ref_match = _AMBIGUOUS_HIVE_REF_RE.search(preprocessed.normalized_text)
+            ref_hint = f" ('{ref_match.group(0)}')" if ref_match else ""
+            yard_hint = f" in {yard}" if yard else ""
+            _add_missing(
+                "hive_id",
+                f"Missing specific hive_id for ambiguous hive reference{ref_hint}{yard_hint}.",
+            )
+        if action.intent in ("APPLY_TREATMENT", "QUERY_ELIGIBILITY") and not action.slots.get(
+            "treatment_agent"
+        ):
+            if _UNSPECIFIED_ACID_RE.search(preprocessed.normalized_text):
+                _add_missing(
+                    "treatment_agent",
+                    "Unspecified treatment agent ('acid'); please specify oxalic_acid or formic_acid.",
+                )
+            else:
+                _add_missing(
+                    "treatment_agent",
+                    f"Missing treatment_agent for {action.intent}.",
+                )
+        if action.intent == "QUEUE_MAINTENANCE" and not action.slots.get("maintenance_action"):
+            _add_missing(
+                "maintenance_action",
+                "Missing specific maintenance_action (e.g., comb_replacement, requeening, colony_split).",
+            )
+
+    if not enriched_actions:
+        _add_missing("intent", "Could not determine a supported apiary intent from the utterance.")
+
     ambiguity_flag = bool(
         llm_ambiguity_flag
-        or clean_intent == _UNKNOWN_INTENT
-        or has_multiple_hives
-        or has_unresolved_ref
-        or ("hive_id" in missing_slots)
+        or missing_slots
+        or len(preprocessed.detected_hive_ids) > 1
+        or (not enriched_actions)
     )
+    clarification_reason = " ".join(reasons).strip() if ambiguity_flag and reasons else None
 
     return ExtractionResult(
-        intent=clean_intent,
-        slots=clean_slots,
+        actions=enriched_actions,
         ambiguity_flag=ambiguity_flag,
         missing_slots=missing_slots,
+        clarification_reason=clarification_reason,
+    )
+
+
+def _rule_assisted_extract(
+    preprocessed: PreprocessedInput,
+    *,
+    dialogue_state: dict[str, Any] | None = None,
+) -> ExtractionResult:
+    """Deterministic single- and multi-action extraction for mock mode and LLM fallback."""
+    text = preprocessed.normalized_text
+    hive_id, yard = _resolve_context_slots(preprocessed, dialogue_state)
+
+    raw_clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(text) if c.strip()]
+    actions: list[ExtractedAction] = []
+
+    if len(raw_clauses) > 1:
+        clause_actions: list[ExtractedAction] = []
+        for clause in raw_clauses:
+            has_agent_in_clause = any(
+                re.search(rf"\b{re.escape(agent)}\b", clause, flags=re.IGNORECASE)
+                for agent in preprocessed.canonical_agents
+            )
+            clause_intent = _classify_clause_intent(clause, has_agent_in_clause)
+            if clause_intent is not None:
+                clause_slots = _build_action_slots(
+                    clause_intent,
+                    clause,
+                    hive_id=hive_id,
+                    yard=yard,
+                    preprocessed=preprocessed,
+                )
+                clause_actions.append(ExtractedAction(intent=clause_intent, slots=clause_slots))
+
+        # Preserve compound actions when clauses represent distinct ordered intents.
+        distinct_intents = [a.intent for a in clause_actions]
+        if len(clause_actions) >= 2 and len(set(distinct_intents)) >= 2:
+            actions = clause_actions
+
+    if not actions:
+        single_intent = _classify_clause_intent(text, bool(preprocessed.canonical_agents))
+        if single_intent is not None:
+            slots = _build_action_slots(
+                single_intent,
+                text,
+                hive_id=hive_id,
+                yard=yard,
+                preprocessed=preprocessed,
+            )
+            actions = [ExtractedAction(intent=single_intent, slots=slots)]
+
+    return _finalize_result(
+        actions,
+        preprocessed=preprocessed,
+        dialogue_state=dialogue_state,
     )
 
 
 class IntentSlotExtractor:
-    """Hybrid NLU extractor combining preprocessing, LLM JSON extraction, repair, and fallback."""
+    """Multi-action and context-aware intent/slot extractor with JSON repair."""
 
     def __init__(self, llm_client: LLMClient | None = None) -> None:
         self.llm_client = llm_client or LLMClient()
 
     def extract(
         self,
-        raw_text: str,
-        *,
-        session_context: dict[str, Any] | None = None,
-    ) -> ExtractionResult:
-        """Preprocess user text and extract `{intent, slots, ambiguity_flag, missing_slots}`."""
-        preprocessed = preprocess_input(raw_text)
-        normalized_text = preprocessed.normalized_text
+        preprocessed: PreprocessedInput,
+        dialogue_state: dict[str, Any] | None = None,
+    ) -> tuple[ExtractionResult, TelemetryRecord]:
+        """Extract structured actions and telemetry from a `PreprocessedInput`."""
+        start = time.perf_counter()
 
-        context_json = json.dumps(session_context or {}, sort_keys=True)
-        user_prompt = (
-            f"SESSION_CONTEXT: {context_json}\n"
-            f"USER_UTTERANCE: {normalized_text}"
+        # Short-circuit blocked inputs immediately without calling the LLM.
+        if preprocessed.blocked:
+            latency_ms = round((time.perf_counter() - start) * 1000.0, 3)
+            result = ExtractionResult(
+                actions=[
+                    ExtractedAction(
+                        intent="BLOCKED_INPUT",
+                        slots={"reason": preprocessed.block_reason},
+                    )
+                ],
+                ambiguity_flag=False,
+                missing_slots=[],
+                clarification_reason=None,
+            )
+            telemetry = TelemetryRecord(
+                model_id=self.llm_client.model_id,
+                mode=self.llm_client.mode,
+                latency_ms=latency_ms,
+                json_repaired=False,
+            )
+            return result, telemetry
+
+        user_prompt = json.dumps(
+            {
+                "normalized_text": preprocessed.normalized_text,
+                "detected_hive_ids": preprocessed.detected_hive_ids,
+                "detected_yard": preprocessed.detected_yard,
+                "canonical_agents": preprocessed.canonical_agents,
+                "resolved_dates": preprocessed.resolved_dates,
+                "dialogue_state": dialogue_state or {},
+            },
+            sort_keys=True,
         )
 
-        raw_response: str | None = None
+        # Call LLMClient (zero-network in mock mode; live OpenAI-compatible in live mode).
+        raw_output: str | None = None
         try:
-            raw_response = self.llm_client.complete(
+            raw_output, telemetry = self.llm_client.complete(
                 system_prompt=_EXTRACTION_SYSTEM_PROMPT,
                 user_prompt=user_prompt,
                 json_mode=True,
-                task="extract",
             )
         except LLMClientError:
-            raw_response = None
-
-        parsed = repair_and_parse_json(raw_response) if raw_response is not None else None
-        if parsed is None:
-            return rule_assisted_extract(
-                normalized_text,
-                session_context=session_context,
+            latency_ms = round((time.perf_counter() - start) * 1000.0, 3)
+            fallback = _rule_assisted_extract(preprocessed, dialogue_state=dialogue_state)
+            telemetry = TelemetryRecord(
+                model_id=self.llm_client.model_id,
+                mode=self.llm_client.mode,
+                latency_ms=latency_ms,
+                json_repaired=True,
             )
+            return fallback, telemetry
 
-        raw_intent = parsed.get("intent", _UNKNOWN_INTENT)
-        raw_slots = parsed.get("slots") if isinstance(parsed.get("slots"), dict) else {}
-        llm_ambiguity = bool(parsed.get("ambiguity_flag", False))
+        # In default mock mode (no custom responder injected), return rich deterministic extraction.
+        has_custom_mock = getattr(self.llm_client, "_mock_responder", None) is not None
+        if self.llm_client.mode == "mock" and not has_custom_mock:
+            deterministic = _rule_assisted_extract(preprocessed, dialogue_state=dialogue_state)
+            return deterministic, telemetry
 
-        result = _finalize_extraction(
-            intent=str(raw_intent),
-            slots=raw_slots,
-            normalized_text=normalized_text,
-            hive_ids=preprocessed.detected_hive_ids,
-            llm_ambiguity_flag=llm_ambiguity,
-            session_context=session_context,
+        # Parse and repair raw LLM JSON response (live mode or custom mock responder).
+        try:
+            parsed, repaired = _parse_json_with_repair(raw_output)
+        except ValueError:
+            fallback = _rule_assisted_extract(preprocessed, dialogue_state=dialogue_state)
+            repaired_telemetry = telemetry.model_copy(update={"json_repaired": True})
+            return fallback, repaired_telemetry
+
+        final_telemetry = (
+            telemetry.model_copy(update={"json_repaired": True}) if repaired else telemetry
         )
 
-        # If LLM emitted UNKNOWN or dropped clear deterministic entities, enrich from rule fallback.
-        if result.intent == _UNKNOWN_INTENT:
-            fallback = rule_assisted_extract(
-                normalized_text,
-                session_context=session_context,
-            )
-            if fallback.intent != _UNKNOWN_INTENT:
-                return fallback
+        parsed_actions: list[ExtractedAction] = []
+        raw_actions = parsed.get("actions")
+        if isinstance(raw_actions, list):
+            for entry in raw_actions:
+                if isinstance(entry, dict) and isinstance(entry.get("intent"), str):
+                    slots = entry.get("slots") if isinstance(entry.get("slots"), dict) else {}
+                    parsed_actions.append(
+                        ExtractedAction(intent=entry["intent"], slots=slots)
+                    )
+        elif isinstance(parsed.get("intent"), str):
+            slots = parsed.get("slots") if isinstance(parsed.get("slots"), dict) else {}
+            parsed_actions.append(ExtractedAction(intent=parsed["intent"], slots=slots))
 
-        return result
+        llm_missing = (
+            [str(s) for s in parsed.get("missing_slots", []) if isinstance(s, str)]
+            if isinstance(parsed.get("missing_slots"), list)
+            else []
+        )
+        llm_reason = (
+            parsed.get("clarification_reason")
+            if isinstance(parsed.get("clarification_reason"), str)
+            else None
+        )
+        llm_ambiguity = bool(parsed.get("ambiguity_flag", False))
+
+        result = _finalize_result(
+            parsed_actions,
+            preprocessed=preprocessed,
+            dialogue_state=dialogue_state,
+            llm_ambiguity_flag=llm_ambiguity,
+            llm_missing_slots=llm_missing,
+            llm_clarification_reason=llm_reason,
+        )
+        return result, final_telemetry

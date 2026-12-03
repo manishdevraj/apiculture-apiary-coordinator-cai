@@ -75,6 +75,7 @@ class GeneratedResponse(BaseModel):
     telemetry: TelemetryRecord | None = None
 
 
+from src.nlu.extractor import IntentSlotExtractor
 from src.nlu.llm_client import LLMClient, LLMClientError
 from src.nlu.preprocessor import preprocess_input
 
@@ -82,6 +83,7 @@ __all__ = [
     "ExtractedAction",
     "ExtractionResult",
     "GeneratedResponse",
+    "IntentSlotExtractor",
     "LLMClient",
     "LLMClientError",
     "PreprocessedInput",
