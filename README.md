@@ -21,8 +21,61 @@ pip install -r requirements.txt
 cp .env.example .env
 
 # Run automated test suite (5 core scenarios + multi-turn context + negative recovery)
-LLM_MOCK_MODE=true pytest -v
+LLM_MODE=mock pytest -v
 
 # Start Flask backend & web UI
 flask --app src.app.api run --port 5000 --debug
 ```
+
+## 3. Contributing & Pre-PR Checklist (Manual or AI-Assisted)
+
+Team members do **not** need to use the `/run-workflow` Planner–Worker–Verifier prompt (or `scripts/agent_team_reviewer.py --mode build`) to make changes or raise a PR. Manual edits on a member branch work identically.
+
+Every PR into `main` is automatically gated by the required GitHub Actions check **`verify-member-pr`** ([.github/workflows/ai-studio-pr-reviewer.yml](.github/workflows/ai-studio-pr-reviewer.yml)), which runs:
+1. `LLM_MODE=mock pytest -v` (full deterministic test suite)
+2. `python scripts/agent_team_reviewer.py --mode ci-verify` (deterministic ownership-boundary check + Gemini Verifier rubric audit)
+
+### Step 1: Use Your Member Branch & Stay Within Allowed Paths
+- Work on your member branch (`feat/m1-dialogue`, `feat/m2-nlu`, `feat/m3-domain`, `feat/m4-api-eval`) or include `[M1]`–`[M4]` in the PR title so CI can infer your member ID.
+- Only modify files within your assigned ownership boundary (plus shared D5 docs):
+  - **M1:** `src/dialogue/`, `tests/test_dialogue.py`, `evidence/m1/`
+  - **M2:** `src/nlu/`, `tests/test_nlu.py`, `evidence/m2/`
+  - **M3:** `src/domain/`, `data/`, `tests/test_domain.py`, `evidence/m3/`
+  - **M4:** `src/api/`, `tests/test_scenarios.py`, `requirements.txt`, `.env.example`, `evidence/m4/`
+  - **Shared D5 docs (any member):** `CONTRIBUTIONS.md`, `docs/AI_USAGE_LOG.md`, `report/`
+
+### Step 2: Run Local Checks Before Raising a PR
+From the repository root:
+
+```bash
+# 1. Sync your branch with the latest main
+git fetch origin
+git rebase origin/main   # or: git merge origin/main
+
+# 2. Confirm only your allowed files changed and no secrets/.env are staged
+git status
+git diff --name-only origin/main
+
+# 3. Run the exact deterministic test suite executed in CI (no API key needed)
+LLM_MODE=mock pytest -v
+
+# 4. (Optional, recommended) Run the exact Gemini Verifier audit locally
+#    Requires GEMINI_API_KEY in your local .env (replace M1 with your member ID)
+python scripts/agent_team_reviewer.py \
+  --mode ci-verify \
+  --base-ref origin/main \
+  --member M1 \
+  --summary-file verifier_summary.md
+
+# Remove the local audit report before committing so it is not flagged as unauthorized
+rm -f verifier_summary.md
+```
+
+### Step 3: Push, Open PR & Update Academic-Integrity Logs
+```bash
+git push -u origin feat/m1-dialogue
+```
+Open a Pull Request into `main` (e.g., title `[M1] Implement dialogue state manager`). Wait for the **`verify-member-pr`** check to pass before merging.
+
+> **D5 Academic Integrity:** Regardless of whether code was written manually or with AI assistance, update [CONTRIBUTIONS.md](CONTRIBUTIONS.md) and log any AI prompts/outputs in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
+
