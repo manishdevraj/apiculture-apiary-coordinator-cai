@@ -222,17 +222,22 @@ def test_ci_verify_does_not_swallow_non_transient_auth_errors() -> None:
 
 def test_agent_team_path_safety_and_allowlists() -> None:
     assert atr.is_path_safe_and_allowed("M1", "src/dialogue/state_schema.py") is True
+    assert atr.is_path_safe_and_allowed("M1", "evidence/m1/step1.log") is True
     assert atr.is_path_safe_and_allowed("M2", "src/nlu/extractor.py") is True
     assert atr.is_path_safe_and_allowed("M2", "tests/test_nlu.py") is True
+    assert atr.is_path_safe_and_allowed("M2", "evidence/m2/step1_preprocess.log") is True
     assert atr.is_path_safe_and_allowed("M3", "data/seed_apiary_hives.json") is True
+    assert atr.is_path_safe_and_allowed("M3", "evidence/m3/step1.log") is True
     assert atr.is_path_safe_and_allowed("M4", "requirements.txt") is True
     assert atr.is_path_safe_and_allowed("M4", ".env.example") is True
+    assert atr.is_path_safe_and_allowed("M4", "evidence/m4/eval.log") is True
 
     # Reject traversal, absolute paths, and cross-member writes
     assert atr.is_path_safe_and_allowed("M2", "../etc/passwd") is False
     assert atr.is_path_safe_and_allowed("M2", "src/nlu/../../data/state.json") is False
     assert atr.is_path_safe_and_allowed("M2", "/tmp/evil.py") is False
     assert atr.is_path_safe_and_allowed("M2", "src/domain/rules_engine.py") is False
+    assert atr.is_path_safe_and_allowed("M2", "evidence/m1/step1.log") is False
     assert atr.is_path_safe_and_allowed("M4", ".env") is False
 
 

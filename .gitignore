@@ -9,4 +9,5 @@ __pycache__/
 data/state.json
 data/*.db
 *.log
+!evidence/**/*.log
 .DS_Store

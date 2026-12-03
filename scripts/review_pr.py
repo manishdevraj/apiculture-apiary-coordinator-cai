@@ -33,10 +33,10 @@ COMMENT_MARKER = "<!-- apiguard-pr-verifier -->"
 
 # Member branch -> allowed path prefixes (plus shared test file pattern).
 BRANCH_ALLOWED_PREFIXES: dict[str, tuple[str, ...]] = {
-    "feat/m1-dialogue": ("src/dialogue/", "tests/"),
-    "feat/m2-nlu": ("src/nlu/", "src/nlu_llm/", "tests/"),
-    "feat/m3-domain": ("src/domain/", "tests/"),
-    "feat/m4-api-eval": ("src/app/", "tests/"),
+    "feat/m1-dialogue": ("src/dialogue/", "tests/", "evidence/m1/"),
+    "feat/m2-nlu": ("src/nlu/", "src/nlu_llm/", "tests/", "evidence/m2/"),
+    "feat/m3-domain": ("src/domain/", "data/", "tests/", "evidence/m3/"),
+    "feat/m4-api-eval": ("src/app/", "src/api/", "tests/", "evidence/m4/"),
 }
 
 # Patterns for accidentally committed credentials in added diff lines.
