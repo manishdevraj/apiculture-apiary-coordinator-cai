@@ -229,7 +229,10 @@ def _extract_inspection_slots(text: str) -> dict[str, Any]:
         slots["queen_status"] = "MISSING"
     elif re.search(r"\bvirgin\s+queen\b", lower):
         slots["queen_status"] = "VIRGIN"
-    elif re.search(r"\b(?:queen\s+sighted|queen\s+seen|saw\s+queen|queen\s+present|queen\s+right)\b", lower):
+    elif re.search(
+        r"\b(?:queen\s+sighted|queen\s+spotted|queen\s+seen|saw\s+queen|queen\s+present|queen\s+right)\b",
+        lower,
+    ):
         slots["queen_status"] = "SIGHTED"
 
     for pattern in ("solid", "moderate", "spotty"):
@@ -238,6 +241,15 @@ def _extract_inspection_slots(text: str) -> dict[str, Any]:
             break
     if "brood_pattern" not in slots and re.search(r"\bno\s+brood\b|\bbrood\s*(?:is|:|=)?\s*none\b", lower):
         slots["brood_pattern"] = "NONE"
+
+    brood_frames_match = re.search(
+        r"\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+brood\s+frames?\b",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if brood_frames_match:
+        bf_token = brood_frames_match.group(1).lower()
+        slots["brood_frames"] = _WORD_TO_INT[bf_token] if bf_token in _WORD_TO_INT else int(bf_token)
 
     varroa_match = _VARROA_RE.search(text)
     if varroa_match:
@@ -412,9 +424,13 @@ def _finalize_result(
     for action in enriched_actions:
         if action.intent == "BLOCKED_INPUT":
             continue
-        if not action.slots.get("hive_id") and (
-            action.intent != "QUERY_HIVE_STATUS" or not action.slots.get("yard")
-        ):
+        has_ambiguous_ref = bool(_AMBIGUOUS_HIVE_REF_RE.search(preprocessed.normalized_text))
+        is_yard_scoped_query = (
+            action.intent in ("QUERY_HIVE_STATUS", "QUERY_ELIGIBILITY")
+            and bool(action.slots.get("yard"))
+            and not has_ambiguous_ref
+        )
+        if not action.slots.get("hive_id") and not is_yard_scoped_query:
             ref_match = _AMBIGUOUS_HIVE_REF_RE.search(preprocessed.normalized_text)
             ref_hint = f" ('{ref_match.group(0)}')" if ref_match else ""
             yard_hint = f" in {yard}" if yard else ""

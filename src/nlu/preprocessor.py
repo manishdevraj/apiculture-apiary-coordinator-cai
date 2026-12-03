@@ -28,7 +28,7 @@ _PROMPT_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "ignore previous instructions",
         re.compile(
-            r"\bignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|system)\s+instructions?\b",
+            r"\bignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|system)\s+(?:instructions?|rules?)\b",
             flags=re.IGNORECASE,
         ),
     ),
@@ -85,10 +85,12 @@ _CANONICAL_HIVE_ID_RE = re.compile(r"\b(?:HIVE-[A-Z]+\d+-\d{1,5}|H-\d{1,5})\b")
 
 # Apiculture chemical / treatment agent aliases (multi-word aliases ordered first).
 _AGENT_ALIAS_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\boxalic\s+acid\s+dribble\b", flags=re.IGNORECASE), "oxalic_acid"),
     (re.compile(r"\boxalic\s+dribble\b", flags=re.IGNORECASE), "oxalic_acid"),
     (re.compile(r"\boxalic\s+acid\b", flags=re.IGNORECASE), "oxalic_acid"),
     (re.compile(r"\boxalic_acid\b", flags=re.IGNORECASE), "oxalic_acid"),
     (re.compile(r"\b(?:OA|OAV)\b", flags=re.IGNORECASE), "oxalic_acid"),
+    (re.compile(r"\bformic\s+acid\s+strips?\b", flags=re.IGNORECASE), "formic_acid"),
     (re.compile(r"\bformic\s+strips?\b", flags=re.IGNORECASE), "formic_acid"),
     (re.compile(r"\bformic\s+pro\b", flags=re.IGNORECASE), "formic_acid"),
     (re.compile(r"\bformic\s+acid\b", flags=re.IGNORECASE), "formic_acid"),
