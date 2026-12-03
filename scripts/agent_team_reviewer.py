@@ -43,12 +43,19 @@ MEMBER_OWNERSHIP: dict[str, list[str]] = {
     "M4": ["src/api/", "tests/test_scenarios.py", "requirements.txt", ".env.example", "evidence/m4/"],
 }
 
+# Shared Deliverable D5 academic-integrity & reporting paths editable by any member in PRs.
+SHARED_D5_DOCS_ALLOWLIST: tuple[str, ...] = (
+    "CONTRIBUTIONS.md",
+    "docs/AI_USAGE_LOG.md",
+    "report/",
+)
+
 SHARED_RULES = """Group 58 (ApiGuard: Apiculture Apiary Inspection & Colony-Intervention Coordinator) Non-Negotiable Rules:
 1. Every backend/domain operation must return a structured `ToolResult` with status strictly in `{"SUCCESS", "SIMULATED", "FAILED", "PENDING_APPROVAL"}`.
 2. Never report `SUCCESS` when an action is blocked or only simulated.
 3. Treatment cooldown intervals and honey-super compatibility checks must run in deterministic Python code, never LLM prompts.
 4. Zero hardcoded API keys, tokens, or real PII.
-5. Only create or modify files inside the assigned member's `MEMBER_OWNERSHIP` allowlist."""
+5. Only create or modify code/test/evidence files inside the assigned member's `MEMBER_OWNERSHIP` allowlist (shared D5 documentation paths in `SHARED_D5_DOCS_ALLOWLIST` — `CONTRIBUTIONS.md`, `docs/AI_USAGE_LOG.md`, `report/` — are permitted for all members during PR verification)."""
 
 _TRANSIENT_ERROR_RE = re.compile(
     r"\b(?:503|429|UNAVAILABLE|RESOURCE_EXHAUSTED)\b|high demand|overloaded",
@@ -143,7 +150,13 @@ def normalize_rel_path(raw_path: str) -> str:
     return cleaned
 
 
-def is_path_safe_and_allowed(member: str, raw_path: str, *, repo_root: Path = REPO_ROOT) -> bool:
+def is_path_safe_and_allowed(
+    member: str,
+    raw_path: str,
+    *,
+    repo_root: Path = REPO_ROOT,
+    include_shared_d5_docs: bool = False,
+) -> bool:
     """Return True iff `raw_path` has no traversal, stays inside repo, and matches allowlist."""
     if member not in MEMBER_OWNERSHIP:
         return False
@@ -165,7 +178,11 @@ def is_path_safe_and_allowed(member: str, raw_path: str, *, repo_root: Path = RE
     except ValueError:
         return False
 
-    for allowed in MEMBER_OWNERSHIP[member]:
+    allowed_entries = list(MEMBER_OWNERSHIP[member])
+    if include_shared_d5_docs:
+        allowed_entries.extend(SHARED_D5_DOCS_ALLOWLIST)
+
+    for allowed in allowed_entries:
         if allowed.endswith("/"):
             if normalized.startswith(allowed) and len(normalized) > len(allowed):
                 return True
@@ -175,11 +192,11 @@ def is_path_safe_and_allowed(member: str, raw_path: str, *, repo_root: Path = RE
 
 
 def check_ownership_violations(member: str, changed_files: list[str]) -> list[str]:
-    """Deterministically check all changed file paths against `MEMBER_OWNERSHIP[member]`."""
+    """Deterministically check changed paths against `MEMBER_OWNERSHIP[member]` + `SHARED_D5_DOCS_ALLOWLIST`."""
     violations: list[str] = []
-    allowed_desc = ", ".join(MEMBER_OWNERSHIP.get(member, []))
+    allowed_desc = ", ".join([*MEMBER_OWNERSHIP.get(member, []), *SHARED_D5_DOCS_ALLOWLIST])
     for file_path in changed_files:
-        if not is_path_safe_and_allowed(member, file_path):
+        if not is_path_safe_and_allowed(member, file_path, include_shared_d5_docs=True):
             violations.append(
                 f"Unauthorized path `{file_path}` for {member} (allowed: {allowed_desc})."
             )
@@ -505,6 +522,7 @@ def run_verifier(
         f"You are the VERIFIER agent auditing changes for Group 58 ApiGuard (member {member}).\n\n"
         f"Shared Rules:\n{SHARED_RULES}\n\n"
         f"Member {member} Ownership Allowlist: {MEMBER_OWNERSHIP[member]}\n"
+        f"Shared D5 Docs Allowlist (permitted for all members): {list(SHARED_D5_DOCS_ALLOWLIST)}\n"
         f"Changed Files: {changed_files}\n"
         f"Deterministic Ownership Violations: {deterministic_violations}\n"
         f"Pytest Exit Code (LLM_MODE=mock): {pytest_proc.returncode}\n"
