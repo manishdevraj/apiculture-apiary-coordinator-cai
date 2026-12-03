@@ -37,10 +37,10 @@ MAX_DIFF_CHARS = 20_000
 MAX_PYTEST_OUTPUT_CHARS = 8_000
 
 MEMBER_OWNERSHIP: dict[str, list[str]] = {
-    "M1": ["src/dialogue/", "tests/test_dialogue.py"],
-    "M2": ["src/nlu/", "tests/test_nlu.py"],
-    "M3": ["src/domain/", "data/", "tests/test_domain.py"],
-    "M4": ["src/api/", "tests/test_scenarios.py", "requirements.txt", ".env.example"],
+    "M1": ["src/dialogue/", "tests/test_dialogue.py", "evidence/m1/"],
+    "M2": ["src/nlu/", "tests/test_nlu.py", "evidence/m2/"],
+    "M3": ["src/domain/", "data/", "tests/test_domain.py", "evidence/m3/"],
+    "M4": ["src/api/", "tests/test_scenarios.py", "requirements.txt", ".env.example", "evidence/m4/"],
 }
 
 SHARED_RULES = """Group 58 (ApiGuard: Apiculture Apiary Inspection & Colony-Intervention Coordinator) Non-Negotiable Rules:
