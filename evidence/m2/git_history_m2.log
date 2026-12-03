@@ -1,0 +1,5 @@
+98e1a3f [M2][Step 4] Implement status-grounded generator with anti-hallucination checks
+ac37410 [M2][Step 3] Implement multi-action extractor with JSON repair and context inheritance
+1511b28 [M2][Step 3] Implement multi-action extractor with JSON repair and context inheritance
+8b3802d [M2][Step 2] Implement provider-agnostic LLM client with mock and live telemetry
+34a2494 [M2][Step 2] Implement provider-agnostic LLM client with mock and live telemetry
