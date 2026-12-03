@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /opt/pyenv/versions/3.12.16/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/antigravity/manishdevraj/apiculture-apiary-coordinator-cai
+plugins: anyio-4.16.0
+collecting ... collected 36 items / 29 deselected / 7 selected
+
+tests/test_nlu.py::test_llm_client_defaults_when_env_unset PASSED        [ 14%]
+tests/test_nlu.py::test_llm_client_loads_config_from_env PASSED          [ 28%]
+tests/test_nlu.py::test_llm_client_rejects_invalid_mode_or_temperature PASSED [ 42%]
+tests/test_nlu.py::test_llm_client_mock_mode_is_offline_and_returns_telemetry PASSED [ 57%]
+tests/test_nlu.py::test_llm_client_live_mode_passes_temperature_and_json_mode PASSED [ 71%]
+tests/test_nlu.py::test_llm_client_live_mode_retries_without_response_format_on_bad_request PASSED [ 85%]
+tests/test_nlu.py::test_llm_client_live_mode_redacts_key_and_skips_retry_on_non_bad_request PASSED [100%]
+
+======================= 7 passed, 29 deselected in 0.76s =======================
