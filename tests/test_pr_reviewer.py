@@ -240,6 +240,29 @@ def test_agent_team_path_safety_and_allowlists() -> None:
     assert atr.is_path_safe_and_allowed("M2", "evidence/m1/step1.log") is False
     assert atr.is_path_safe_and_allowed("M4", ".env") is False
 
+    # Worker mode keeps shared D5 docs out of code-write scope, while PR verification allows them
+    assert atr.is_path_safe_and_allowed("M2", "docs/AI_USAGE_LOG.md") is False
+    assert (
+        atr.check_ownership_violations(
+            "M2",
+            [
+                "CONTRIBUTIONS.md",
+                "docs/AI_USAGE_LOG.md",
+                "report/.gitkeep",
+                "report/technical_report.md",
+                "src/nlu/extractor.py",
+                "evidence/m2/step1_preprocess.log",
+            ],
+        )
+        == []
+    )
+    # Non-D5 docs and other members' code/evidence remain strictly blocked
+    blocked_violations = atr.check_ownership_violations(
+        "M2",
+        ["docs/requirements.md", "src/domain/rules_engine.py", "evidence/m1/step1.log"],
+    )
+    assert len(blocked_violations) == 3
+
 
 def test_agent_team_member_inference() -> None:
     assert atr.infer_member(member_arg="m1") == "M1"
