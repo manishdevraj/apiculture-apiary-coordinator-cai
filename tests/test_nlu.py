@@ -680,3 +680,210 @@ def test_extractor_clean_json_keeps_json_repaired_false() -> None:
     parsed, repaired = _parse_json_with_repair(clean)
     assert repaired is False
     assert parsed["actions"][0]["intent"] == "QUERY_HIVE_STATUS"
+
+
+# ---------------------------------------------------------------------------
+# Step 4: Status-Grounded ResponseGenerator & Anti-Hallucination Gate tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("status", "action", "code", "message", "evidence", "expected_badge"),
+    [
+        (
+            "SUCCESS",
+            "LOG_INSPECTION",
+            "INSPECTION_RECORDED",
+            "Inspection recorded for H-104.",
+            {"hive_id": "H-104", "varroa_mite_count": 3.4},
+            "[STATUS: SUCCESS]",
+        ),
+        (
+            "SIMULATED",
+            "APPLY_TREATMENT",
+            "DRY_RUN_ELIGIBLE",
+            "Dry-run oxalic_acid eligibility check passed for H-104.",
+            {"hive_id": "H-104", "treatment_agent": "oxalic_acid"},
+            "[STATUS: SIMULATED]",
+        ),
+        (
+            "FAILED",
+            "APPLY_TREATMENT",
+            "COOLDOWN_NOT_ELAPSED",
+            "formic_acid blocked on H-104 because cooldown interval has not elapsed.",
+            {
+                "hive_id": "H-104",
+                "elapsed_days": 5,
+                "required_cooldown_days": 14,
+                "earliest_eligible_date": "2026-12-10",
+            },
+            "[STATUS: FAILED]",
+        ),
+        (
+            "PENDING_APPROVAL",
+            "QUEUE_MAINTENANCE",
+            "APIARY_LEAD_APPROVAL_REQUIRED",
+            "requeening on H-201 requires apiary-lead approval before execution.",
+            {"hive_id": "H-201", "apiary_lead_approved": False},
+            "[STATUS: PENDING_APPROVAL]",
+        ),
+    ],
+)
+def test_generator_all_four_statuses_and_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+    status: str,
+    action: str,
+    code: str,
+    message: str,
+    evidence: dict[str, object],
+    expected_badge: str,
+) -> None:
+    from src.nlu import LLMClient, ResponseGenerator
+
+    monkeypatch.setenv("LLM_MODE", "mock")
+    generator = ResponseGenerator(LLMClient(load_dotenv_file=False))
+    tool_result = ToolResult(
+        status=status,  # type: ignore[arg-type]
+        action=action,
+        code=code,
+        message=message,
+        evidence=evidence,
+    )
+
+    resp = generator.generate(tool_result, user_context={"session_id": "s-1"})
+    assert isinstance(resp, GeneratedResponse)
+    assert resp.status == status
+    assert resp.text.startswith(expected_badge)
+    assert message in resp.text
+    assert "Evidence:" in resp.text
+    assert f"hive_id={evidence['hive_id']}" in resp.text
+    assert resp.telemetry is not None
+    assert resp.telemetry.mode == "mock"
+
+    if status == "SIMULATED":
+        assert "no hive record was modified" in resp.text.lower()
+    elif status == "FAILED":
+        assert "blocked" in resp.text.lower()
+        assert "elapsed_days=5" in resp.text
+        assert "required_cooldown_days=14" in resp.text
+        assert "earliest_eligible_date=2026-12-10" in resp.text
+    elif status == "PENDING_APPROVAL":
+        assert "approval required" in resp.text.lower()
+
+
+def test_generator_verify_grounding_detects_false_completions_and_bad_badges() -> None:
+    from src.nlu.generator import _verify_grounding
+
+    assert _verify_grounding("[STATUS: SUCCESS] Treatment successfully applied.", "SUCCESS") is True
+    assert _verify_grounding("[STATUS: FAILED] Action blocked due to cooldown.", "FAILED") is True
+    assert _verify_grounding("Missing status badge.", "FAILED") is False
+    assert _verify_grounding("[STATUS: SUCCESS] Looks good!", "FAILED") is False
+
+    for bad_phrase in (
+        "treatment successfully applied",
+        "treatment applied to hive",
+        "formic_acid has been applied",
+        "action completed successfully",
+        "intervention completed for H-104",
+    ):
+        assert _verify_grounding(f"[STATUS: FAILED] {bad_phrase}", "FAILED") is False
+        assert (
+            _verify_grounding(f"[STATUS: PENDING_APPROVAL] {bad_phrase}", "PENDING_APPROVAL")
+            is False
+        )
+        assert _verify_grounding(f"[STATUS: SIMULATED] {bad_phrase}", "SIMULATED") is False
+
+
+@pytest.mark.parametrize("status", ["FAILED", "PENDING_APPROVAL"])
+@pytest.mark.parametrize(
+    "hallucinated_llm_text",
+    [
+        "Great news! Treatment successfully applied to H-104.",
+        "[STATUS: SUCCESS] Treatment successfully applied to H-104.",
+        "[STATUS: FAILED] Treatment successfully applied to H-104.",
+    ],
+)
+def test_generator_catches_and_replaces_hallucinated_completion(
+    monkeypatch: pytest.MonkeyPatch,
+    status: str,
+    hallucinated_llm_text: str,
+) -> None:
+    from src.nlu import LLMClient, ResponseGenerator
+
+    monkeypatch.setenv("LLM_MODE", "mock")
+    hallucinating_client = LLMClient(
+        load_dotenv_file=False,
+        mock_responder=lambda _sys, _usr, _jm: hallucinated_llm_text,
+    )
+    generator = ResponseGenerator(hallucinating_client)
+    tool_result = ToolResult(
+        status=status,  # type: ignore[arg-type]
+        action="APPLY_TREATMENT",
+        code="COOLDOWN_NOT_ELAPSED" if status == "FAILED" else "APPROVAL_REQUIRED",
+        message="Treatment could not be executed for H-104.",
+        evidence={
+            "hive_id": "H-104",
+            "elapsed_days": 5,
+            "required_cooldown_days": 14,
+            "earliest_eligible_date": "2026-12-10",
+        },
+    )
+
+    resp = generator.generate(tool_result)
+    assert resp.status == status
+    assert resp.text.startswith(f"[STATUS: {status}]")
+    assert "[STATUS: SUCCESS]" not in resp.text
+    assert "successfully applied" not in resp.text.lower()
+    assert tool_result.message in resp.text
+    assert "hive_id=H-104" in resp.text
+    assert "elapsed_days=5" in resp.text
+    assert "required_cooldown_days=14" in resp.text
+    assert "earliest_eligible_date=2026-12-10" in resp.text
+
+
+def test_generator_falls_back_cleanly_on_live_llm_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from src.nlu import LLMClient, ResponseGenerator
+
+    class FailingCompletions:
+        @staticmethod
+        def create(**_kwargs: object) -> SimpleNamespace:
+            raise RuntimeError("connection refused")
+
+    stub_openai = SimpleNamespace(chat=SimpleNamespace(completions=FailingCompletions()))
+    monkeypatch.setenv("LLM_MODE", "live")
+    client = LLMClient(load_dotenv_file=False, openai_client=stub_openai)
+    generator = ResponseGenerator(client)
+
+    sim_result = ToolResult(
+        status="SIMULATED",
+        action="APPLY_TREATMENT",
+        code="DRY_RUN",
+        message="Simulated oxalic_acid on H-104.",
+        evidence={"hive_id": "H-104"},
+    )
+    resp = generator.generate(sim_result)
+    assert resp.status == "SIMULATED"
+    assert resp.text.startswith("[STATUS: SIMULATED]")
+    assert "no hive record was modified" in resp.text.lower()
+    assert resp.telemetry is not None
+    assert resp.telemetry.mode == "live"
+
+
+def test_generator_rejects_invalid_status_envelope() -> None:
+    from src.nlu import LLMClient, ResponseGenerator
+
+    generator = ResponseGenerator(LLMClient(mode="mock", load_dotenv_file=False))
+    with pytest.raises(ValidationError):
+        generator.generate(
+            {  # type: ignore[arg-type]
+                "status": "DONE",
+                "action": "APPLY_TREATMENT",
+                "code": "INVALID",
+                "message": "Invalid status must fail validation.",
+                "evidence": {},
+            }
+        )

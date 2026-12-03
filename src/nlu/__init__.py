@@ -76,6 +76,7 @@ class GeneratedResponse(BaseModel):
 
 
 from src.nlu.extractor import IntentSlotExtractor
+from src.nlu.generator import ResponseGenerator
 from src.nlu.llm_client import LLMClient, LLMClientError
 from src.nlu.preprocessor import preprocess_input
 
@@ -87,6 +88,7 @@ __all__ = [
     "LLMClient",
     "LLMClientError",
     "PreprocessedInput",
+    "ResponseGenerator",
     "TelemetryRecord",
     "ToolResult",
     "preprocess_input",
