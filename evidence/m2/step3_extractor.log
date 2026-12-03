@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /opt/pyenv/versions/3.12.16/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/antigravity/manishdevraj/apiculture-apiary-coordinator-cai
+plugins: anyio-4.16.0
+collecting ... collected 48 items / 36 deselected / 12 selected
+
+tests/test_nlu.py::test_extractor_uc1_log_inspection PASSED              [  8%]
+tests/test_nlu.py::test_extractor_uc2_apply_treatment PASSED             [ 16%]
+tests/test_nlu.py::test_extractor_uc3_query_eligibility PASSED           [ 25%]
+tests/test_nlu.py::test_extractor_uc5_query_hive_status PASSED           [ 33%]
+tests/test_nlu.py::test_extractor_uc4_turn2_compound_multi_action_with_dialogue_state PASSED [ 41%]
+tests/test_nlu.py::test_extractor_inherits_dialogue_state_in_followup_turn PASSED [ 50%]
+tests/test_nlu.py::test_extractor_neg2_flags_ambiguity_and_missing_slots PASSED [ 58%]
+tests/test_nlu.py::test_extractor_short_circuits_blocked_input_without_calling_llm PASSED [ 66%]
+tests/test_nlu.py::test_extractor_repairs_malformed_json_and_sets_telemetry_flag[```json\n{"actions": [{"intent": "APPLY_TREATMENT", "slots": {"hive_id": "H-104", "treatment_agent": "oxalic_acid"}}], "ambiguity_flag": false, "missing_slots": [], "clarification_reason": null}\n```] PASSED [ 75%]
+tests/test_nlu.py::test_extractor_repairs_malformed_json_and_sets_telemetry_flag[Here is the extracted JSON:\n{"actions": [{"intent": "APPLY_TREATMENT", "slots": {"hive_id": "H-104", "treatment_agent": "oxalic_acid",},}], "ambiguity_flag": false, "missing_slots": [], "clarification_reason": null,}\nHope this helps!] PASSED [ 83%]
+tests/test_nlu.py::test_extractor_repairs_malformed_json_and_sets_telemetry_flag[{"actions": [{"intent": "APPLY_TREATMENT", "slots": {"hive_id": "H-104", "treatment_agent": "oxalic_acid"}}], "ambiguity_flag": false] PASSED [ 91%]
+tests/test_nlu.py::test_extractor_clean_json_keeps_json_repaired_false PASSED [100%]
+
+====================== 12 passed, 36 deselected in 0.74s =======================
