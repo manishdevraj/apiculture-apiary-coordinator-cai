@@ -1,0 +1,15 @@
+287ad40 Merge pull request #18 from manishdevraj/feat/m1-dialogue
+9c6bdf2 Create state_schema.py
+ceb27d7 Create session_manager.py
+584c3b5 Update __init__.py
+6042e6c [M2] Add Group A (UC-1..NEG-2) and Group B (NLU-1..NLU-10) scenario & guardrail tests (#15)
+1f1234f docs(integrity): log Member 2 staggered AI-usage disclosure (D5) and update contribution matrix (#13)
+bb26aa7 ci: allow shared D5 docs (CONTRIBUTIONS.md, docs/AI_USAGE_LOG.md, report/) in PR verifier (#14)
+461a198 [M2] Complete NLU pipeline: frozen contracts, preprocessor, LLM client, multi-action extractor, and grounded generator (#12)
+918b6a3 chore: allow evidence/**/*.log in .gitignore and evidence/m1..m4/ in member ownership (#11)
+c3ddd8a feat(nlu): implement preprocessor, LLM client, extractor, grounded generator, and unit tests (#10)
+ M .env.example
+ M requirements.txt
+?? evidence/m4/
+?? src/api/
+?? tests/test_scenarios.py

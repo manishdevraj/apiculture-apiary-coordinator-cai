@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApiGuard — Apiculture Coordinator Chat</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f4;
+      color: #1c1917;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .chat-card {
+      background: #ffffff;
+      border: 1px solid #d6d3d1;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 14px 18px;
+      border-bottom: 1px solid #e7e5e4;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fafaf9;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .session-meta {
+      font-size: 0.8rem;
+      color: #57534e;
+      margin-top: 2px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #d6d3d1;
+      background: #ffffff;
+      color: #1c1917;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #f5f5f4;
+    }
+
+    .btn-primary {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #1e40af;
+    }
+
+    .messages {
+      height: 440px;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #ffffff;
+    }
+
+    .message {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #e7e5e4;
+      font-size: 0.92rem;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: #fafaf9;
+      border-color: #e7e5e4;
+    }
+
+    .message-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      color: #57534e;
+      font-weight: 600;
+    }
+
+    .message-body {
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .message-latency {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: #78716c;
+    }
+
+    .action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .action-item {
+      background: #ffffff;
+      border: 1px solid #e7e5e4;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .action-item-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #44403c;
+    }
+
+    .hive-pill {
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: #f5f5f4;
+      border: 1px solid #d6d3d1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.73rem;
+      color: #1c1917;
+    }
+
+    .action-item-message {
+      margin: 0;
+      font-size: 0.88rem;
+      color: #1c1917;
+    }
+
+    .evidence-details {
+      margin-top: 6px;
+      font-size: 0.77rem;
+      color: #57534e;
+    }
+
+    .evidence-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #57534e;
+    }
+
+    .evidence-details pre {
+      margin: 6px 0 0;
+      padding: 8px;
+      background: #f5f5f4;
+      border: 1px solid #e7e5e4;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      max-height: 160px;
+      overflow: auto;
+      color: #1c1917;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-SUCCESS {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-SIMULATED {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .badge-FAILED {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .badge-PENDING_APPROVAL {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-CLARIFICATION_REQUIRED {
+      background: #f3e8ff;
+      color: #6b21a8;
+    }
+
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid #e7e5e4;
+      background: #fafaf9;
+    }
+
+    .composer input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid #d6d3d1;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+
+    .debug-panel {
+      margin-top: 14px;
+      background: #ffffff;
+      border: 1px solid #d6d3d1;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .debug-panel summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #44403c;
+    }
+
+    .debug-panel pre {
+      margin: 10px 0 0;
+      padding: 10px;
+      background: #fafaf9;
+      border: 1px solid #e7e5e4;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid #d6d3d1;
+      background: #ffffff;
+      color: #1c1917;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-toggle:hover {
+      background: #f5f5f4;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #a8a29e;
+      display: inline-block;
+    }
+
+    .status-dot.online {
+      background: #16a34a;
+    }
+
+    .status-dot.offline {
+      background: #dc2626;
+    }
+
+    .health-panel {
+      padding: 14px 18px;
+      border-bottom: 1px solid #e7e5e4;
+      background: #fafaf9;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .health-panel[hidden] {
+      display: none;
+    }
+
+    .health-section-title {
+      margin: 0 0 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #78716c;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .overview-item,
+    .count-card {
+      background: #ffffff;
+      border: 1px solid #e7e5e4;
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .overview-label,
+    .count-label {
+      display: block;
+      font-size: 0.74rem;
+      color: #78716c;
+      margin-bottom: 2px;
+    }
+
+    .overview-value {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #1c1917;
+      word-break: break-word;
+    }
+
+    .counts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+    }
+
+    .count-card {
+      text-align: center;
+    }
+
+    .count-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1c1917;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="chat-card">
+      <div class="header">
+        <div>
+          <h1>ApiGuard — Apiculture Coordinator</h1>
+          <div class="session-meta">Session: <code id="session-id-label"></code></div>
+        </div>
+        <div class="header-actions">
+          <button
+            id="health-toggle-btn"
+            type="button"
+            class="status-toggle"
+            aria-expanded="false"
+            aria-controls="health-panel"
+          >
+            <span id="health-dot" class="status-dot"></span>
+            <span id="health-indicator-text">Checking...</span>
+          </button>
+          <button id="new-conversation-btn" type="button" class="btn">New Conversation</button>
+        </div>
+      </div>
+
+      <div id="health-panel" class="health-panel" hidden>
+        <div>
+          <div class="health-section-title">System Overview</div>
+          <div class="overview-grid">
+            <div class="overview-item">
+              <span class="overview-label">Server Status</span>
+              <span id="health-status" class="overview-value">—</span>
+            </div>
+            <div class="overview-item">
+              <span class="overview-label">LLM Mode</span>
+              <span id="health-llm-mode" class="overview-value">—</span>
+            </div>
+            <div class="overview-item">
+              <span class="overview-label">Model ID</span>
+              <span id="health-model-id" class="overview-value">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="health-section-title">Dataset Counts</div>
+          <div class="counts-grid">
+            <div class="count-card">
+              <span class="count-label">Apiaries</span>
+              <span id="count-apiaries" class="count-value">0</span>
+            </div>
+            <div class="count-card">
+              <span class="count-label">Hives</span>
+              <span id="count-hives" class="count-value">0</span>
+            </div>
+            <div class="count-card">
+              <span class="count-label">Inspections</span>
+              <span id="count-inspections" class="count-value">0</span>
+            </div>
+            <div class="count-card">
+              <span class="count-label">Treatments</span>
+              <span id="count-treatments" class="count-value">0</span>
+            </div>
+            <div class="count-card">
+              <span class="count-label">Sessions</span>
+              <span id="count-sessions" class="count-value">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="messages" class="messages" aria-live="polite"></div>
+
+      <form id="chat-form" class="composer">
+        <input
+          id="message-input"
+          type="text"
+          placeholder="Type an inspection observation, treatment request, or hive query..."
+          autocomplete="off"
+          required
+        />
+        <button id="send-btn" type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </div>
+
+    <details class="debug-panel">
+      <summary>Dialogue State (Debug)</summary>
+      <pre id="state-json">{}</pre>
+    </details>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById("messages");
+    const chatForm = document.getElementById("chat-form");
+    const messageInput = document.getElementById("message-input");
+    const sendBtn = document.getElementById("send-btn");
+    const newConversationBtn = document.getElementById("new-conversation-btn");
+    const sessionIdLabel = document.getElementById("session-id-label");
+    const stateJsonEl = document.getElementById("state-json");
+    const healthToggleBtn = document.getElementById("health-toggle-btn");
+    const healthPanelEl = document.getElementById("health-panel");
+    const healthDotEl = document.getElementById("health-dot");
+    const healthIndicatorTextEl = document.getElementById("health-indicator-text");
+    const healthStatusEl = document.getElementById("health-status");
+    const healthLlmModeEl = document.getElementById("health-llm-mode");
+    const healthModelIdEl = document.getElementById("health-model-id");
+    const countApiariesEl = document.getElementById("count-apiaries");
+    const countHivesEl = document.getElementById("count-hives");
+    const countInspectionsEl = document.getElementById("count-inspections");
+    const countTreatmentsEl = document.getElementById("count-treatments");
+    const countSessionsEl = document.getElementById("count-sessions");
+
+    async function loadHealth() {
+      try {
+        const response = await fetch("/health");
+        if (!response.ok) {
+          healthDotEl.className = "status-dot offline";
+          healthIndicatorTextEl.textContent = "Server Error";
+          healthStatusEl.textContent = "error (" + response.status + ")";
+          return;
+        }
+        const data = await response.json();
+        const isOk = String(data.status || "").toLowerCase() === "ok";
+        healthDotEl.className = "status-dot " + (isOk ? "online" : "offline");
+        healthIndicatorTextEl.textContent = isOk ? "Server Online" : "Server Degraded";
+        healthStatusEl.textContent = data.status || "unknown";
+        healthLlmModeEl.textContent = data.llm_mode || "—";
+        healthModelIdEl.textContent = data.model_id || "—";
+
+        const counts = data.dataset_counts || {};
+        countApiariesEl.textContent = String(counts.apiaries ?? 0);
+        countHivesEl.textContent = String(counts.hives ?? 0);
+        countInspectionsEl.textContent = String(counts.inspections ?? 0);
+        countTreatmentsEl.textContent = String(counts.treatments ?? 0);
+        countSessionsEl.textContent = String(counts.sessions ?? 0);
+      } catch (err) {
+        healthDotEl.className = "status-dot offline";
+        healthIndicatorTextEl.textContent = "Server Offline";
+        healthStatusEl.textContent = "unreachable";
+      }
+    }
+
+    healthToggleBtn.addEventListener("click", () => {
+      const isHidden = healthPanelEl.hasAttribute("hidden");
+      if (isHidden) {
+        healthPanelEl.removeAttribute("hidden");
+        healthToggleBtn.setAttribute("aria-expanded", "true");
+        loadHealth();
+      } else {
+        healthPanelEl.setAttribute("hidden", "");
+        healthToggleBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    function createSessionId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return "sess-" + window.crypto.randomUUID().slice(0, 8);
+      }
+      return "sess-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    let currentSessionId = createSessionId();
+
+    function updateSessionLabel() {
+      sessionIdLabel.textContent = currentSessionId;
+    }
+
+    function appendUserMessage(text) {
+      const card = document.createElement("div");
+      card.className = "message user";
+
+      const header = document.createElement("div");
+      header.className = "message-header";
+      header.textContent = "You";
+
+      const body = document.createElement("p");
+      body.className = "message-body";
+      body.textContent = text;
+
+      card.appendChild(header);
+      card.appendChild(body);
+      messagesEl.appendChild(card);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function cleanDisplayText(rawText) {
+      if (typeof rawText !== "string") return "";
+      return rawText
+        .replace(/^\[STATUS:\s*[A-Z_]+\]\s*/i, "")
+        .replace(/\n?Evidence:\s*[^\n]*$/i, "")
+        .trim();
+    }
+
+    function buildEvidenceDetails(toolResult) {
+      if (!toolResult || typeof toolResult !== "object") return null;
+      const evidence = toolResult.evidence || {};
+      const hasEvidence = Object.keys(evidence).length > 0;
+      const code = toolResult.code;
+      if (!hasEvidence && !code) return null;
+
+      const details = document.createElement("details");
+      details.className = "evidence-details";
+
+      const summary = document.createElement("summary");
+      summary.textContent = code ? "Evidence (" + code + ")" : "Evidence";
+      details.appendChild(summary);
+
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify(
+        hasEvidence ? evidence : { code: code },
+        null,
+        2
+      );
+      details.appendChild(pre);
+      return details;
+    }
+
+    function appendAssistantMessage(replyText, apiStatus, latencyMs, payload) {
+      const card = document.createElement("div");
+      card.className = "message assistant";
+
+      const header = document.createElement("div");
+      header.className = "message-header";
+
+      const label = document.createElement("span");
+      label.textContent = "ApiGuard";
+      header.appendChild(label);
+
+      if (apiStatus) {
+        const badge = document.createElement("span");
+        badge.className = "badge badge-" + apiStatus;
+        badge.textContent = apiStatus;
+        header.appendChild(badge);
+      }
+
+      card.appendChild(header);
+
+      const actionResults =
+        payload && Array.isArray(payload.action_results) ? payload.action_results : [];
+
+      if (actionResults.length > 1) {
+        const list = document.createElement("div");
+        list.className = "action-list";
+
+        for (const item of actionResults) {
+          const tr = item.tool_result || {};
+          const slots = item.slots || {};
+          const ev = tr.evidence || {};
+          const actionStatus = tr.status || apiStatus || "FAILED";
+          const hiveId = slots.hive_id || ev.hive_id || slots.yard || ev.yard || "";
+
+          const row = document.createElement("div");
+          row.className = "action-item";
+
+          const rowHeader = document.createElement("div");
+          rowHeader.className = "action-item-header";
+
+          const intentEl = document.createElement("span");
+          intentEl.textContent = item.intent || tr.action || "ACTION";
+          rowHeader.appendChild(intentEl);
+
+          if (hiveId) {
+            const hivePill = document.createElement("span");
+            hivePill.className = "hive-pill";
+            hivePill.textContent = String(hiveId);
+            rowHeader.appendChild(hivePill);
+          }
+
+          const rowBadge = document.createElement("span");
+          rowBadge.className = "badge badge-" + actionStatus;
+          rowBadge.textContent = actionStatus;
+          rowHeader.appendChild(rowBadge);
+
+          row.appendChild(rowHeader);
+
+          const msgEl = document.createElement("p");
+          msgEl.className = "action-item-message";
+          msgEl.textContent = cleanDisplayText(tr.message || "(no message)");
+          row.appendChild(msgEl);
+
+          const evDetails = buildEvidenceDetails(tr);
+          if (evDetails) {
+            row.appendChild(evDetails);
+          }
+          list.appendChild(row);
+        }
+
+        card.appendChild(list);
+      } else {
+        const singleTr =
+          (actionResults.length === 1 && actionResults[0].tool_result) ||
+          (payload && payload.tool_result) ||
+          null;
+        const singleSlots =
+          (actionResults.length === 1 && actionResults[0].slots) ||
+          (payload && payload.slots) ||
+          {};
+        const singleHive =
+          singleSlots.hive_id || (singleTr && singleTr.evidence && singleTr.evidence.hive_id) || "";
+
+        if (singleHive) {
+          const hivePill = document.createElement("span");
+          hivePill.className = "hive-pill";
+          hivePill.textContent = String(singleHive);
+          header.appendChild(hivePill);
+        }
+
+        const body = document.createElement("p");
+        body.className = "message-body";
+        const displayMsg =
+          (singleTr && singleTr.message) || cleanDisplayText(replyText) || "(empty reply)";
+        body.textContent = cleanDisplayText(displayMsg);
+        card.appendChild(body);
+
+        const evDetails = buildEvidenceDetails(singleTr);
+        if (evDetails) {
+          card.appendChild(evDetails);
+        }
+      }
+
+      if (typeof latencyMs === "number") {
+        const latencyEl = document.createElement("div");
+        latencyEl.className = "message-latency";
+        latencyEl.textContent = "Response time: " + latencyMs + " ms";
+        card.appendChild(latencyEl);
+      }
+
+      messagesEl.appendChild(card);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function refreshDialogueState() {
+      try {
+        const response = await fetch("/state/" + encodeURIComponent(currentSessionId));
+        const contentType = response.headers.get("content-type") || "";
+        if (!response.ok) {
+          let errDetail = { session_id: currentSessionId, status: response.status };
+          if (contentType.includes("application/json")) {
+            try {
+              errDetail = await response.json();
+            } catch (_) {}
+          }
+          stateJsonEl.textContent = JSON.stringify(errDetail, null, 2);
+          return;
+        }
+        if (!contentType.includes("application/json")) {
+          stateJsonEl.textContent = JSON.stringify(
+            {
+              error:
+                "Expected JSON from /state/" +
+                currentSessionId +
+                ", got: " +
+                (contentType || "unknown"),
+            },
+            null,
+            2
+          );
+          return;
+        }
+        const payload = await response.json();
+        stateJsonEl.textContent = JSON.stringify(payload.state || payload, null, 2);
+      } catch (err) {
+        stateJsonEl.textContent = JSON.stringify(
+          { error: "Unable to fetch /state/" + currentSessionId },
+          null,
+          2
+        );
+      }
+    }
+
+    chatForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      messageInput.value = "";
+      appendUserMessage(text);
+      sendBtn.disabled = true;
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: currentSessionId,
+            message: text,
+          }),
+        });
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          appendAssistantMessage(
+            "Server returned a non-JSON response (HTTP " + response.status + ").",
+            "FAILED"
+          );
+          return;
+        }
+        const data = await response.json();
+        if (!response.ok) {
+          appendAssistantMessage(
+            data.reply || data.message || ("HTTP error " + response.status + " from /chat."),
+            data.status || "FAILED",
+            data.latency_ms,
+            data
+          );
+          return;
+        }
+        appendAssistantMessage(
+          data.reply || "(empty reply)",
+          data.status || "FAILED",
+          data.latency_ms,
+          data
+        );
+      } catch (err) {
+        appendAssistantMessage("Network error communicating with /chat.", "FAILED");
+      } finally {
+        sendBtn.disabled = false;
+        messageInput.focus();
+        await refreshDialogueState();
+      }
+    });
+
+    newConversationBtn.addEventListener("click", () => {
+      currentSessionId = createSessionId();
+      updateSessionLabel();
+      messagesEl.innerHTML = "";
+      stateJsonEl.textContent = "{}";
+      messageInput.focus();
+    });
+
+    updateSessionLabel();
+    loadHealth();
+  </script>
+</body>
+</html>

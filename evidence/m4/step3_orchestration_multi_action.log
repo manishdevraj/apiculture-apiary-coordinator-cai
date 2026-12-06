@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /Users/muskansharma/apiculture-apiary-coordinator-cai/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/muskansharma/apiculture-apiary-coordinator-cai
+plugins: anyio-4.16.0
+collecting ... collected 15 items / 12 deselected / 3 selected
+
+tests/test_scenarios.py::test_multi_action_compound_and_aggregation PASSED [ 33%]
+tests/test_scenarios.py::test_domain_failures_unattached_and_engine_exception PASSED [ 66%]
+tests/test_scenarios.py::test_independent_multi_hive_actions_vs_ambiguous_multi_hive PASSED [100%]
+
+======================= 3 passed, 12 deselected in 0.43s =======================

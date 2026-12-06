@@ -1,0 +1,29 @@
+# Step 5: Chat UI & Interactive Debugging Panels Verification
+Checks: {
+  "GET / status": 200,
+  "has #health-toggle-btn": true,
+  "has #health-panel (hidden)": true,
+  "has .counts-grid": true,
+  "has #state-json": true,
+  "has #new-conversation-btn": true,
+  "has multi-action .action-list": true,
+  "has collapsible buildEvidenceDetails": true
+}
+GET /health sample: {
+  "status": "ok",
+  "service": "apiguard-api",
+  "app_env": "testing",
+  "llm_mode": "mock",
+  "model_id": "qwen2.5:7b-instruct-q4_K_M",
+  "domain_attached": false,
+  "dataset_counts": {
+    "apiaries": 2,
+    "hives": 4,
+    "inspections": 3,
+    "treatments": 3,
+    "sessions": 0
+  },
+  "state_json_path": "/var/folders/h6/jlfj21956730q6d6_c87f_6h0000gn/T/tmpqvxvuymq/state.json",
+  "seed_data_path": "/Users/muskansharma/apiculture-apiary-coordinator-cai/data/seed_apiary_hives.json"
+}
+Browser E2E check: verified earlier on http://127.0.0.1:5050/ (0 console/network errors; screenshot artifact final_step_10.png).

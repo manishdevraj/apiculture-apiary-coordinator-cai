@@ -1,0 +1,21 @@
+# Step 1: Flask Setup, Dependencies & Environment Reproduction
+# Platform: macOS-26.5.1-arm64-arm-64bit
+# Commands:
+#   python3.12 -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#   cp .env.example .env
+#   LLM_MODE=mock LLM_MOCK_MODE=true .venv/bin/flask --app src.api.app:app run --port 5000 --debug
+
+No broken requirements found.
+Python: 3.12.16
+flask==3.1.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+openai==1.59.3
+python-dotenv==1.0.1
+httpx==0.28.1
+pytest==8.3.4
+google-genai==1.49.0
+LLM_MODE: mock
+LLM_MODEL_ID: qwen2.5:7b-instruct-q4_K_M
+LLM_QUANTIZATION: Q4_K_M
