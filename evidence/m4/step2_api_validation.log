@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /Users/muskansharma/apiculture-apiary-coordinator-cai/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/muskansharma/apiculture-apiary-coordinator-cai
+plugins: anyio-4.16.0
+collecting ... collected 15 items / 13 deselected / 2 selected
+
+tests/test_scenarios.py::test_api_validation_and_unknown_session PASSED  [ 50%]
+tests/test_scenarios.py::test_health_and_api_routes PASSED               [100%]
+
+======================= 2 passed, 13 deselected in 0.43s =======================

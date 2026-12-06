@@ -1,0 +1,50 @@
+# Step 7: 7x5 Scenario Benchmark & Evaluation Metrics (LLM_MODE=mock)
+# Command: LLM_MODE=mock LLM_MOCK_MODE=true .venv/bin/python -m src.api.evaluator
+# Scope & Limitations:
+#   - Executed in deterministic LLM_MODE=mock against ScenarioRulesEngine test double
+#     backed by isolated temporary seed/state JSON copies (M3 src/domain/ not yet merged).
+#   - Live LLM evaluation (evidence/m4/eval_live.{json,md}) is PENDING a live LLM server.
+
+ApiGuard Benchmark (mock): 35/35 runs passed (100.0%) | p50=3.397ms | p95=4.924ms
+  - Task Completion Rate: 100.0% (35/35)
+  - Rule/Constraint Accuracy: 100.0% (45/45)
+  - Multi-Turn Retention Rate: 100.0% (5/5)
+  - Tool-Status Grounding Accuracy: 100.0% (40/40)
+Saved JSON: /Users/muskansharma/apiculture-apiary-coordinator-cai/evidence/m4/eval_mock.json
+Saved Markdown: /Users/muskansharma/apiculture-apiary-coordinator-cai/evidence/m4/eval_mock.md
+
+Environment:
+{
+  "python_version": "3.12.16",
+  "platform": "macOS-26.5.1-arm64-arm-64bit",
+  "library_versions": {
+    "flask": "3.1.0",
+    "pydantic": "2.10.4",
+    "pydantic-settings": "2.7.1",
+    "openai": "1.59.3",
+    "python-dotenv": "1.0.1",
+    "httpx": "0.28.1",
+    "pytest": "8.3.4"
+  },
+  "model_id": "qwen2.5:7b-instruct-q4_K_M",
+  "llm_mode": "mock",
+  "quantization": "Q4_K_M",
+  "inference_framework": "deterministic-mock"
+}
+
+Test Workload:
+{
+  "scenarios": 7,
+  "repeats_per_scenario": 5,
+  "total_scenario_runs": 35,
+  "total_turns": 45,
+  "scenario_ids": [
+    "UC-1",
+    "UC-2",
+    "UC-3",
+    "UC-4",
+    "UC-5",
+    "NEG-1",
+    "NEG-2"
+  ]
+}

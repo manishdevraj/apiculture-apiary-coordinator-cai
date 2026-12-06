@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /Users/muskansharma/apiculture-apiary-coordinator-cai/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/muskansharma/apiculture-apiary-coordinator-cai
+plugins: anyio-4.16.0
+collecting ... collected 15 items / 9 deselected / 6 selected
+
+tests/test_scenarios.py::test_uc4_retain_h305_across_turns_and_simulate_work_order PASSED [ 16%]
+tests/test_scenarios.py::test_neg1_unknown_hive_failed_then_graceful_recovery PASSED [ 33%]
+tests/test_scenarios.py::test_neg2_ambiguous_south_yard_acid_requests_clarification PASSED [ 50%]
+tests/test_scenarios.py::test_neg2_multiturn_followup_resolution PASSED  [ 66%]
+tests/test_scenarios.py::test_dry_run_non_persistence_and_simulated PASSED [ 83%]
+tests/test_scenarios.py::test_blocked_and_prompt_injection_inputs_400 PASSED [100%]
+
+======================= 6 passed, 9 deselected in 0.42s ========================
