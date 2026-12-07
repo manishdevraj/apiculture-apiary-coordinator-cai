@@ -1,3 +1,6 @@
+# Member 3 Verification Evidence (feat/m3-domain)
+# Command: LLM_MODE=mock pytest -v tests/test_domain.py && ruff check src/domain/ tests/test_domain.py
+
 ============================= test session starts ==============================
 platform linux -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /opt/pyenv/versions/3.12.16/bin/python3
 cachedir: .pytest_cache
@@ -25,4 +28,7 @@ tests/test_domain.py::test_neg1_unknown_hive_returns_failed_without_keyerror PAS
 tests/test_domain.py::test_orchestrator_execute_protocol_and_status_invariants PASSED [ 94%]
 tests/test_domain.py::test_thread_safe_concurrent_atomic_writes PASSED   [100%]
 
-============================== 19 passed in 1.08s ==============================
+============================== 19 passed in 1.27s ==============================
+
+=== Ruff Lint Check ===
+All checks passed!

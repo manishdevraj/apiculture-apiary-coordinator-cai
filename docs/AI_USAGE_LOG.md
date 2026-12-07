@@ -64,7 +64,24 @@ To uphold BITS Pilani academic integrity and D5 transparency requirements, AI as
 
 ---
 
-## 4. Logs for Other Group 58 Members *(To Be Completed on Respective Feature Branches)*
+## 4. Member 3 (`feat/m3-domain`) — Staggered Antigravity `/run-workflow` Log
+
+**Branch / PR:** `feat/m3-domain` (PR #21, commit `a6b0344`)  
+**Owned & Generated Files:** `src/domain/__init__.py`, `src/domain/store.py`, `src/domain/rules_engine.py`, `data/hives.json`, `data/treatments.json`, `data/rules.json`, `tests/test_domain.py`  
+**Evidence Logs & Notes:** `evidence/m3/domain_tests.log`, `evidence/m3/domain_tool_demo.log`, `evidence/m3/m3_walkthrough_notes.md`, `evidence/m3/git_history_m3.log`
+
+| Step | Date (UTC) | Prompt / Workflow Summary | Scoped Files Created or Modified | Verification & Commit Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| **Step 1 (Full M3 Domain Module)** | 2026-12-07 | `/run-workflow` Planner–Worker–Verifier (Target: M3 `feat/m3-domain`): create 15 synthetic hives (`data/hives.json`), historical treatments (`data/treatments.json`), deterministic rules (`data/rules.json`), thread-safe atomic `DomainStore` (`src/domain/store.py`), deterministic `RulesEngine` (`src/domain/rules_engine.py`) returning strict `ToolResult` envelopes and implementing `DomainExecutorProtocol`, exports (`src/domain/__init__.py`), and unit tests (`tests/test_domain.py`). | `data/hives.json`, `data/treatments.json`, `data/rules.json`, `src/domain/store.py`, `src/domain/rules_engine.py`, `src/domain/__init__.py`, `tests/test_domain.py`, `evidence/m3/*` | `LLM_MODE=mock pytest -v tests/test_domain.py` (**19 passed**, 0 `ruff` errors); 20-worker concurrent write test passed; CLI demo captured in `evidence/m3/domain_tool_demo.log`; commit `a6b0344`, PR #21. |
+
+### Human Review & Modifications Performed by Member 3
+- Caught and resolved cross-module integration interaction with Member 4's `src/api/app.py` auto-discovery (`RulesEngine(state_path=...)`) by adding `DomainStore.from_state_path()` so isolated test directories never mutate tracked `data/*.json` files.
+- Verified that `queue_maintenance_ticket()` cannot bypass `approval_gated_interventions` (`REQUEENING`, `COLONY_SPLIT`, `BROOD_DESTRUCTION`) and that every chemical cooldown and active-window incompatibility check uses pure Python `datetime.date` arithmetic.
+- Identified M4's pre-M3 unattached-domain test assumption (`tests/test_scenarios.py`) and kept M3 strictly within ownership boundaries while opening companion M4 isolation PR #20.
+
+---
+
+## 5. Logs for Remaining Group 58 Members *(To Be Completed on Respective Feature Branches)*
 
 - **Member 1 (`feat/m1-dialogue` — `src/dialogue/`, `tests/test_dialogue.py`):** *[Append staggered workflow prompts, generated files, and verification logs]*
-- **Member 3 (`feat/m3-domain` — `src/domain/`, `data/`, `tests/test_domain.py`):** *[Append staggered workflow prompts, generated files, and verification logs]*
+
