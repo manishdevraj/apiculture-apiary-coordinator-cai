@@ -1,7 +1,8 @@
-ApiGuard Benchmark (mock): 35/35 runs passed (100.0%) | p50=3.397ms | p95=4.924ms
+ApiGuard Benchmark (mock | src.domain.RulesEngine (M3)): 35/35 runs passed (100.0%) | p50=11.621ms | p95=21.39ms
   - Task Completion Rate: 100.0% (35/35)
   - Rule/Constraint Accuracy: 100.0% (45/45)
   - Multi-Turn Retention Rate: 100.0% (5/5)
   - Tool-Status Grounding Accuracy: 100.0% (40/40)
-Saved JSON: /Users/muskansharma/apiculture-apiary-coordinator-cai/evidence/m4/eval_mock.json
-Saved Markdown: /Users/muskansharma/apiculture-apiary-coordinator-cai/evidence/m4/eval_mock.md
+Saved JSON: evidence/m4/eval_mock.json
+Saved Markdown: evidence/m4/eval_mock.md
+Saved Transcripts (7): evidence/m4/transcripts

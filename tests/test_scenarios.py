@@ -19,13 +19,17 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.api.app import create_app
-from src.api.evaluator import ScenarioRulesEngine, build_eval_seed_data
-from src.api.orchestrator import ApiConfig, JsonStateStore
+from src.api.evaluator import (
+    RecordingRulesEngine,
+    build_eval_seed_data,
+    build_isolated_m3_engine,
+)
+from src.api.orchestrator import ApiConfig
 
 
 @pytest.fixture()
 def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """Create isolated temporary seed/state JSON copies and a Flask test client."""
+    """Create isolated temporary M3 domain + state JSON copies and a Flask test client."""
     monkeypatch.setenv("LLM_MODE", "mock")
     monkeypatch.setenv("LLM_MOCK_MODE", "true")
 
@@ -40,14 +44,13 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, A
         app_env="testing",
         flask_port=5000,
     )
-    store = JsonStateStore(state_json_path=temp_state, seed_data_path=temp_seed)
-    rules_engine = ScenarioRulesEngine(store)
+    rules_engine = build_isolated_m3_engine(tmp_path)
     flask_app = create_app(config=config, rules_engine=rules_engine, testing=True)
     return {
         "app": flask_app,
         "client": flask_app.test_client(),
         "rules_engine": rules_engine,
-        "store": store,
+        "store": rules_engine.store,
         "state_path": temp_state,
     }
 
@@ -144,20 +147,20 @@ def test_uc2_premature_oxalic_acid_failed(isolated_env: dict[str, Any]) -> None:
         "/chat",
         json={
             "session_id": sid,
-            "message": "Apply oxalic acid dribble to hive 104 on 2026-12-02.",
+            "message": "Apply oxalic acid dribble to hive 104 on 2026-12-07.",
         },
     )
     assert resp.status_code == 200
     body = resp.get_json()
     assert body["status"] == "FAILED"
     assert body["tool_result"]["status"] == "FAILED"
-    assert body["tool_result"]["code"] == "COOLDOWN_NOT_ELAPSED"
+    assert body["tool_result"]["code"] == "COOLDOWN_ACTIVE"
     assert body["reply"].startswith("[STATUS: FAILED]")
     assert "successfully applied" not in body["reply"].lower()
     evidence = body["tool_result"]["evidence"]
     assert evidence["elapsed_days"] == 9
-    assert evidence["required_cooldown_days"] == 30
-    assert evidence["earliest_eligible_date"] == "2026-12-23"
+    assert evidence["required_cooldown_days"] == 21
+    assert evidence["earliest_eligible_date"] == "2026-12-19"
 
 
 def test_uc3_formic_acid_with_honey_super_pending_approval(isolated_env: dict[str, Any]) -> None:
@@ -175,10 +178,11 @@ def test_uc3_formic_acid_with_honey_super_pending_approval(isolated_env: dict[st
     body = resp.get_json()
     assert body["status"] == "PENDING_APPROVAL"
     assert body["tool_result"]["status"] == "PENDING_APPROVAL"
-    assert body["tool_result"]["code"] == "HONEY_SUPER_OVERRIDE_APPROVAL"
+    assert body["tool_result"]["code"] == "HONEY_SUPER_REMOVAL_REQUIRED"
     assert body["reply"].startswith("[STATUS: PENDING_APPROVAL]")
     assert "successfully applied" not in body["reply"].lower()
     assert body["tool_result"]["evidence"]["honey_supers_on"] is True
+    assert body["tool_result"]["evidence"]["prerequisite_action"] == "remove honey supers"
 
 
 def test_uc4_retain_h305_across_turns_and_simulate_work_order(isolated_env: dict[str, Any]) -> None:
@@ -203,9 +207,9 @@ def test_uc4_retain_h305_across_turns_and_simulate_work_order(isolated_env: dict
     b2 = turn2.get_json()
     assert b2["status"] == "SIMULATED"
     assert b2["tool_result"]["status"] == "SIMULATED"
-    assert b2["tool_result"]["code"] == "MAINTENANCE_SIMULATED"
+    assert b2["tool_result"]["code"] == "MAINTENANCE_TICKET_SIMULATED"
     assert b2["reply"].startswith("[STATUS: SIMULATED]")
-    assert "no hive record was modified" in b2["reply"].lower()
+    assert "simulated" in b2["reply"].lower()
     assert b2["state"]["filled_slots"]["hive_id"] == "H-305"
     assert b2["state"]["filled_slots"]["intervention_type"] == "COMB_REPLACEMENT"
 
@@ -228,11 +232,12 @@ def test_uc5_yard_level_eligibility_query_success(isolated_env: dict[str, Any]) 
     body = resp.get_json()
     assert body["status"] == "SUCCESS"
     assert body["tool_result"]["status"] == "SUCCESS"
-    assert body["tool_result"]["code"] == "ELIGIBILITY_LISTED"
+    assert body["tool_result"]["code"] == "ELIGIBILITY_EVALUATED"
     assert body["reply"].startswith("[STATUS: SUCCESS]")
     assert body["tool_result"]["evidence"]["yard"] == "North Yard"
-    assert body["tool_result"]["evidence"]["treatment_agent"] == "THYMOL"
+    assert body["tool_result"]["evidence"]["treatment_agent"] == "thymol"
     assert "H-104" in body["tool_result"]["evidence"]["eligible_hives"]
+    assert {"H-101", "H-102"}.issubset(set(body["tool_result"]["evidence"]["overdue_hives"]))
 
 
 def test_neg1_unknown_hive_failed_then_graceful_recovery(isolated_env: dict[str, Any]) -> None:
@@ -273,7 +278,7 @@ def test_neg2_ambiguous_south_yard_acid_requests_clarification(
     isolated_env: dict[str, Any],
 ) -> None:
     client = isolated_env["client"]
-    rules_engine: ScenarioRulesEngine = isolated_env["rules_engine"]
+    rules_engine: RecordingRulesEngine = isolated_env["rules_engine"]
     sid = "sess-neg2"
 
     resp = client.post(
@@ -292,7 +297,7 @@ def test_neg2_ambiguous_south_yard_acid_requests_clarification(
 
 def test_neg2_multiturn_followup_resolution(isolated_env: dict[str, Any]) -> None:
     client = isolated_env["client"]
-    rules_engine: ScenarioRulesEngine = isolated_env["rules_engine"]
+    rules_engine: RecordingRulesEngine = isolated_env["rules_engine"]
     sid = "sess-neg2-followup"
 
     turn1 = client.post(
@@ -328,7 +333,7 @@ def test_neg2_multiturn_followup_resolution(isolated_env: dict[str, Any]) -> Non
 
 def test_multi_action_compound_and_aggregation(isolated_env: dict[str, Any]) -> None:
     client = isolated_env["client"]
-    rules_engine: ScenarioRulesEngine = isolated_env["rules_engine"]
+    rules_engine: RecordingRulesEngine = isolated_env["rules_engine"]
 
     # Compound: LOG_INSPECTION (SUCCESS) + QUEUE_MAINTENANCE (SIMULATED) -> overall SIMULATED
     resp1 = client.post(
@@ -359,8 +364,8 @@ def test_multi_action_compound_and_aggregation(isolated_env: dict[str, Any]) -> 
         json={
             "session_id": "sess-multi-2",
             "message": (
-                "Log routine inspection for hive 104 on 2026-12-02: queen spotted, solid brood, 1 mite "
-                "and apply oxalic acid dribble on 2026-12-02"
+                "Log routine inspection for hive 104 on 2026-12-07: queen spotted, solid brood, 1 mite "
+                "and apply oxalic acid dribble on 2026-12-07"
             ),
         },
     )
@@ -397,7 +402,7 @@ def test_multi_action_compound_and_aggregation(isolated_env: dict[str, Any]) -> 
         "/chat",
         json={
             "session_id": "sess-multi-4",
-            "message": "Apply oxalic acid dribble to hive 104 on 2026-12-02 and queue a comb replacement",
+            "message": "Apply oxalic acid dribble to hive 104 on 2026-12-07 and queue a comb replacement",
         },
     )
     assert resp4.status_code == 200
@@ -411,15 +416,15 @@ def test_multi_action_compound_and_aggregation(isolated_env: dict[str, Any]) -> 
 
 def test_dry_run_non_persistence_and_simulated(isolated_env: dict[str, Any]) -> None:
     client = isolated_env["client"]
-    store: JsonStateStore = isolated_env["store"]
-    before_count = len(store.get_hive("H-104")["inspections"])
+    store = isolated_env["store"]
+    before_count = len(store.get_hive("H-104")["observations"])
 
     resp = client.post(
         "/chat",
         json={
             "session_id": "sess-dry-run",
             "message": (
-                "Log routine inspection for hive 104 on 2026-12-02: "
+                "Log routine inspection for hive 104 on 2026-12-07: "
                 "queen spotted, solid brood, varroa mite count 1.0."
             ),
             "dry_run": True,
@@ -432,7 +437,7 @@ def test_dry_run_non_persistence_and_simulated(isolated_env: dict[str, Any]) -> 
     assert body["tool_result"]["evidence"]["persisted"] is False
     assert body["reply"].startswith("[STATUS: SIMULATED]")
 
-    after_count = len(store.get_hive("H-104")["inspections"])
+    after_count = len(store.get_hive("H-104")["observations"])
     assert after_count == before_count
 
 
@@ -647,3 +652,46 @@ def test_independent_multi_hive_actions_vs_ambiguous_multi_hive(
     assert ambig_body["status"] == "CLARIFICATION_REQUIRED"
     assert ambig_body["needs_clarification"] is True
     assert "hive_id" in ambig_body["missing_slots"]
+
+
+def test_fr3_synthetic_miticide_blocked_and_approval_gated_requeening(
+    isolated_env: dict[str, Any],
+) -> None:
+    client = isolated_env["client"]
+
+    # 1. Synthetic miticide on H-202 (honey supers installed) -> FAILED hard block
+    synth = client.post(
+        "/chat",
+        json={"session_id": "sess-fr3-synth", "message": "Apply amitraz to hive 202"},
+    )
+    assert synth.status_code == 200
+    s_body = synth.get_json()
+    assert s_body["status"] == "FAILED"
+    assert s_body["tool_result"]["code"] == "HONEY_SUPER_CONTAMINATION"
+    assert s_body["reply"].startswith("[STATUS: FAILED]")
+    assert "successfully applied" not in s_body["reply"].lower()
+
+    # 2. Invasive REQUEENING on H-201 without apiary-lead approval -> PENDING_APPROVAL
+    pending = client.post(
+        "/chat",
+        json={"session_id": "sess-fr3-requeen", "message": "Queue requeening for hive 201"},
+    )
+    assert pending.status_code == 200
+    p_body = pending.get_json()
+    assert p_body["status"] == "PENDING_APPROVAL"
+    assert p_body["tool_result"]["code"] == "APIARY_LEAD_APPROVAL_REQUIRED"
+    assert p_body["reply"].startswith("[STATUS: PENDING_APPROVAL]")
+
+    # 3. With explicit apiary-lead approval -> SUCCESS
+    approved = client.post(
+        "/chat",
+        json={
+            "session_id": "sess-fr3-requeen-ok",
+            "message": "Queue requeening for hive 201 with apiary lead approved",
+        },
+    )
+    assert approved.status_code == 200
+    a_body = approved.get_json()
+    assert a_body["status"] == "SUCCESS"
+    assert a_body["tool_result"]["code"] == "INTERVENTION_APPROVED_AND_LOGGED"
+    assert a_body["reply"].startswith("[STATUS: SUCCESS]")

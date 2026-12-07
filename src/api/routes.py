@@ -13,7 +13,7 @@ from typing import Any
 from flask import Blueprint, Response, current_app, jsonify, request
 
 from src.api.evaluator import ApiEvaluator
-from src.api.orchestrator import ApiaryOrchestrator, _VALIDATION_ERROR_CODES
+from src.api.orchestrator import _VALIDATION_ERROR_CODES, ApiaryOrchestrator
 
 api_bp = Blueprint("api", __name__)
 

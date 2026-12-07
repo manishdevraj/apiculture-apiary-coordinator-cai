@@ -1,32 +1,20 @@
-# UC-3: Formic Acid With Honey Super (PENDING_APPROVAL)
+# UC-3 — Formic Acid With Honey Super (PENDING_APPROVAL)
 
-- **Description:** Gates formic_acid treatment on H-202 with honey_supers_on=True.
-- **Session ID:** `transcript-uc-3`
-- **Evaluation Mode:** `LLM_MODE=mock` (`deterministic-mock`)
-- **Domain Backend:** `ScenarioRulesEngine` test double over isolated temporary JSON dataset (`M3 src/domain/` unattached)
+- **Session ID:** `eval-uc-3-r1-3c122b`
+- **LLM Mode:** `mock`
+- **Domain Engine:** `src.domain.RulesEngine (M3)`
+- **Outcome:** `PASS`
 
 ## Turn 1
-- **User Input:** `Apply formic acid strips on h202.`
-- **Expected Status:** `PENDING_APPROVAL`
-- **Actual Status:** `PENDING_APPROVAL` (`HTTP 200`, `latency_ms=3.665`)
-- **Intent:** `APPLY_TREATMENT` | **Result:** `PASS`
-- **Assistant Response:**
-```text
-[STATUS: PENDING_APPROVAL] Approval required — action not yet executed (APPLY_TREATMENT / HONEY_SUPER_OVERRIDE_APPROVAL): FORMIC_ACID on H-202 requires apiary-lead approval while honey supers are on.
-Evidence: hive_id=H-202, treatment_agent=FORMIC_ACID, honey_supers_on=True.
-```
-- **Relevant Dialogue State (`GET /state/<session_id>`):**
-```json
-{
-  "active_hive_id": "H-202",
-  "current_intent": "APPLY_TREATMENT",
-  "awaiting_clarification": false,
-  "filled_slots": {
-    "hive_id": "H-202",
-    "treatment_agent": "FORMIC_ACID"
-  },
-  "missing_slots": []
-}
-```
+- **User:** Apply formic acid strips on h202.
+- **Intent:** `APPLY_TREATMENT`
+- **Status:** `PENDING_APPROVAL` (`latency_ms=14.048`)
+- **Needs Clarification:** `False`
+- **Extracted Slots:** `{"hive_id": "H-202", "treatment_agent": "FORMIC_ACID"}`
+- **Missing Slots:** `[]`
 
-**Scenario Result:** `PASS`
+**Assistant Reply:**
+```text
+[STATUS: PENDING_APPROVAL] Approval required — action not yet executed (APPLY_TREATMENT / HONEY_SUPER_REMOVAL_REQUIRED): Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.
+Evidence: hive_id=H-202, treatment_agent=formic_acid, honey_supers_on=True, honey_super_installed=True, prerequisite_action=remove honey supers.
+```

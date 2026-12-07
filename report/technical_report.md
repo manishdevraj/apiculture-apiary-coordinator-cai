@@ -18,16 +18,17 @@ ApiGuard implements a hybrid conversational pipeline for apiculture apiary inspe
 - **Member 1 (`src/dialogue/`):** *[Summary to be added upon `feat/m1-dialogue` merge]*
 - **Member 2 (`src/nlu/`):** Implemented frozen Pydantic v2 contracts (`PreprocessedInput`, `ExtractedAction`, `ExtractionResult`, `ToolResult`, `TelemetryRecord`, `GeneratedResponse`), input preprocessor with alias canonicalization and prompt-injection blocking (`src/nlu/preprocessor.py`), provider-agnostic `LLMClient` with `mock`/`live` telemetry and HTTP 400 `response_format` fallback (`src/nlu/llm_client.py`), multi-action and context-aware `IntentSlotExtractor` with JSON fence/prose repair (`src/nlu/extractor.py`), and status-grounded `ResponseGenerator` with deterministic `_verify_grounding` anti-hallucination fallback (`src/nlu/generator.py`). Verified by 61 unit tests in `tests/test_nlu.py` and merged in PR #12 (`461a198`).
 - **Member 3 (`src/domain/`, `data/`):** Implemented 15 synthetic hives across `North Yard`, `South Yard`, and `East Yard` (`data/hives.json`), historical treatment log (`data/treatments.json`), externalized rule table (`data/rules.json`), thread-safe atomic `DomainStore` with `threading.RLock` and temp-file `os.replace` (`src/domain/store.py`), and deterministic `RulesEngine` (`src/domain/rules_engine.py`) enforcing treatment cooldown intervals (21/28/30/42 days), honey-super contamination vs. removal gates, active-window incompatibilities, baseline inspection prerequisites, approval-gated structural interventions, simulated maintenance tickets, and yard eligibility queries. Verified by 19 unit tests in `tests/test_domain.py` (PR #21, `a6b0344`).
-- **Member 4 (`src/api/`, `tests/`):** Implemented Flask REST API (`src/api/app.py`, `src/api/routes.py`), decoupled multi-action `ApiaryOrchestrator` (`src/api/orchestrator.py`), XSS-safe chat & JSON state dashboard (`src/api/templates/index.html`), 15 scenario tests (`tests/test_scenarios.py`), and 7×5 evaluation runner (`src/api/evaluator.py`), merged in PR #19 (`38f58e3`).
+- **Member 4 (`src/api/`, `tests/`):** Implemented Flask REST API (`src/api/app.py`, `src/api/routes.py`), decoupled multi-action `ApiaryOrchestrator` (`src/api/orchestrator.py`), XSS-safe chat & JSON state dashboard (`src/api/templates/index.html`), 16 end-to-end scenario tests (`tests/test_scenarios.py`), and 7×5 evaluation runner (`src/api/evaluator.py`) wired directly to Member 3's real `src.domain.RulesEngine` and `DomainStore`.
 
 ---
 
 ## 3. Evaluation Results & Evidence
-*[Aggregate end-to-end live LLM metrics (`eval_live.*`) to be finalized upon live server run.]*
+*[Live LLM metrics (`eval_live.*`) to be added after running `LLM_MODE=live python -m src.api.evaluator --repeats 5 --write-transcripts` on Ollama / BITS Prayogshala / Colab T4.]*
 
-- Member 2 NLU test evidence logs: `evidence/m2/step1_preprocess.log` through `evidence/m2/step4_full_nlu_suite.log` (**80/80 NLU tests passing** under `LLM_MODE=mock`).
+- **Full Repository Test Suite (`LLM_MODE=mock pytest -v`):** **126/126 passed** (80 NLU + 19 Domain + 16 API Scenarios + 11 PR Verifier).
+- Member 2 NLU test evidence logs: `evidence/m2/step1_preprocess.log` through `evidence/m2/step4_full_nlu_suite.log` (**80/80 NLU tests passing**).
 - Member 3 Domain test & CLI tool evidence: `evidence/m3/domain_tests.log`, `evidence/m3/domain_tool_demo.log`, `evidence/m3/m3_walkthrough_notes.md`, `evidence/m3/git_history_m3.log` (**19/19 domain tests passing**, 0 `ruff` warnings).
-- Member 4 API & Mock Benchmark evidence: `evidence/m4/eval_mock.md`, `evidence/m4/eval_mock.json`, `evidence/m4/transcripts/*.md` (**35/35 mock benchmark runs passing**, **15/15 API scenario tests passing**).
+- Member 4 Integrated API, 7×5 Mock Benchmark & UI Screenshots: `evidence/m4/eval_mock.md`, `evidence/m4/eval_mock.json`, `evidence/m4/transcripts/*.md`, `evidence/m4/screenshots/*.png`, `evidence/m4/pytest_full.log` (**35/35 benchmark runs passing against M3 `RulesEngine`**, **100% Task Completion / Rule Accuracy / Multi-Turn Retention / Status Grounding**, **16/16 API scenario tests passing**, 0 `ruff` warnings).
 
 ---
 

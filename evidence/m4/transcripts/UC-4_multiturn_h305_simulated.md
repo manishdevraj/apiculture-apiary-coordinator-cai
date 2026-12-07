@@ -1,55 +1,34 @@
-# UC-4: Retain H-305 & Simulate Work Order (SIMULATED)
+# UC-4 — Retain H-305 & Simulate Work Order (SIMULATED)
 
-- **Description:** Retains H-305 across turns and simulates comb replacement work order.
-- **Session ID:** `transcript-uc-4`
-- **Evaluation Mode:** `LLM_MODE=mock` (`deterministic-mock`)
-- **Domain Backend:** `ScenarioRulesEngine` test double over isolated temporary JSON dataset (`M3 src/domain/` unattached)
+- **Session ID:** `eval-uc-4-r1-b6412c`
+- **LLM Mode:** `mock`
+- **Domain Engine:** `src.domain.RulesEngine (M3)`
+- **Outcome:** `PASS`
 
 ## Turn 1
-- **User Input:** `Check status of hive 305`
-- **Expected Status:** `SUCCESS`
-- **Actual Status:** `SUCCESS` (`HTTP 200`, `latency_ms=3.288`)
-- **Intent:** `QUERY_HIVE_STATUS` | **Result:** `PASS`
-- **Assistant Response:**
+- **User:** Check status of hive 305
+- **Intent:** `QUERY_HIVE_STATUS`
+- **Status:** `SUCCESS` (`latency_ms=10.026`)
+- **Needs Clarification:** `False`
+- **Extracted Slots:** `{"hive_id": "H-305"}`
+- **Missing Slots:** `[]`
+
+**Assistant Reply:**
 ```text
-[STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Retrieved status for H-305 (ACTIVE).
-Evidence: hive_id=H-305, honey_supers_on=False.
-```
-- **Relevant Dialogue State (`GET /state/<session_id>`):**
-```json
-{
-  "active_hive_id": "H-305",
-  "current_intent": "QUERY_HIVE_STATUS",
-  "awaiting_clarification": false,
-  "filled_slots": {
-    "hive_id": "H-305"
-  },
-  "missing_slots": []
-}
+[STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Hive H-305 (North Yard): strength=strong, queen=SIGHTED, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False.
+Evidence: hive_id=H-305, yard=North Yard, honey_supers_on=False, apiary_id=APIARY-NORTH-01, colony_strength=strong, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False, last_inspection_date=2026-11-29, observations_count=1, latest_treatment=None.
 ```
 
 ## Turn 2
-- **User Input:** `Queue a comb replacement`
-- **Expected Status:** `SIMULATED`
-- **Actual Status:** `SIMULATED` (`HTTP 200`, `latency_ms=4.179`)
-- **Intent:** `QUEUE_MAINTENANCE` | **Result:** `PASS`
-- **Assistant Response:**
-```text
-[STATUS: SIMULATED] Simulation only — no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_SIMULATED): Simulated COMB_REPLACEMENT work order queued for H-305.
-Evidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, persisted=False.
-```
-- **Relevant Dialogue State (`GET /state/<session_id>`):**
-```json
-{
-  "active_hive_id": "H-305",
-  "current_intent": "QUEUE_MAINTENANCE",
-  "awaiting_clarification": false,
-  "filled_slots": {
-    "hive_id": "H-305",
-    "intervention_type": "COMB_REPLACEMENT"
-  },
-  "missing_slots": []
-}
-```
+- **User:** Queue a comb replacement
+- **Intent:** `QUEUE_MAINTENANCE`
+- **Status:** `SIMULATED` (`latency_ms=21.737`)
+- **Needs Clarification:** `False`
+- **Extracted Slots:** `{"hive_id": "H-305", "intervention_type": "COMB_REPLACEMENT"}`
+- **Missing Slots:** `[]`
 
-**Scenario Result:** `PASS`
+**Assistant Reply:**
+```text
+[STATUS: SIMULATED] Simulation only — no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_TICKET_SIMULATED): Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).
+Evidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, ticket_id=WO-305-01, scheduled_date=2026-12-07, simulated=True.
+```

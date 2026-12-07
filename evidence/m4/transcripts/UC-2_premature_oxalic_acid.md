@@ -1,33 +1,20 @@
-# UC-2: Premature Oxalic Acid Treatment (FAILED)
+# UC-2 — Premature Oxalic Acid Treatment (FAILED)
 
-- **Description:** Blocks premature oxalic_acid re-treatment on H-104 during cooldown.
-- **Session ID:** `transcript-uc-2`
-- **Evaluation Mode:** `LLM_MODE=mock` (`deterministic-mock`)
-- **Domain Backend:** `ScenarioRulesEngine` test double over isolated temporary JSON dataset (`M3 src/domain/` unattached)
+- **Session ID:** `eval-uc-2-r1-d0013b`
+- **LLM Mode:** `mock`
+- **Domain Engine:** `src.domain.RulesEngine (M3)`
+- **Outcome:** `PASS`
 
 ## Turn 1
-- **User Input:** `Apply oxalic acid dribble to hive 104 on 2026-12-02.`
-- **Expected Status:** `FAILED`
-- **Actual Status:** `FAILED` (`HTTP 200`, `latency_ms=4.133`)
-- **Intent:** `APPLY_TREATMENT` | **Result:** `PASS`
-- **Assistant Response:**
-```text
-[STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_NOT_ELAPSED): Premature OXALIC_ACID re-treatment blocked on H-104: 21 day(s) remaining.
-Evidence: hive_id=H-104, treatment_agent=OXALIC_ACID, elapsed_days=9, required_cooldown_days=30, earliest_eligible_date=2026-12-23.
-```
-- **Relevant Dialogue State (`GET /state/<session_id>`):**
-```json
-{
-  "active_hive_id": "H-104",
-  "current_intent": "APPLY_TREATMENT",
-  "awaiting_clarification": false,
-  "filled_slots": {
-    "hive_id": "H-104",
-    "treatment_agent": "OXALIC_ACID",
-    "treatment_date": "2026-12-02"
-  },
-  "missing_slots": []
-}
-```
+- **User:** Apply oxalic acid dribble to hive 104 on 2026-12-07.
+- **Intent:** `APPLY_TREATMENT`
+- **Status:** `FAILED` (`latency_ms=8.001`)
+- **Needs Clarification:** `False`
+- **Extracted Slots:** `{"hive_id": "H-104", "treatment_agent": "OXALIC_ACID", "treatment_date": "2026-12-07"}`
+- **Missing Slots:** `[]`
 
-**Scenario Result:** `PASS`
+**Assistant Reply:**
+```text
+[STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_ACTIVE): Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).
+Evidence: hive_id=H-104, treatment_agent=oxalic_acid, elapsed_days=9, required_cooldown_days=21, earliest_eligible_date=2026-12-19, last_applied_date=2026-11-28.
+```

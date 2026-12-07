@@ -5,8 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from flask import Blueprint, Flask
-
     from src.api.app import app, create_app
     from src.api.evaluator import (
         ApiEvaluator,
@@ -15,7 +13,7 @@ if TYPE_CHECKING:
         EvaluationTurn,
         build_default_scenarios,
     )
-    from src.api.orchestrator import ApiConfig, ApiaryOrchestrator, TurnOutcome
+    from src.api.orchestrator import ApiaryOrchestrator, ApiConfig, TurnOutcome
     from src.api.routes import api_bp
 
 __all__ = [
