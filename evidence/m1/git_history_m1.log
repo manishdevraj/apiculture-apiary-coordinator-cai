@@ -1,0 +1,155 @@
+commit 8cd928aa4449dc4d47ea186397703b8604f2cbee (HEAD -> feat/m1-dialogue, origin/main, origin/HEAD, main)
+Merge: ca53819 facc390
+Author: Manish Devraj <manish.devraj@gmail.com>
+Date:   Mon Dec 7 19:09:47 2026 +0530
+
+    Merge pull request #22 from manishdevraj/feat/m4-api-eval
+    
+    [M4] Integrate real M3 RulesEngine across evaluator, /health, and scenario tests + live UI screenshots
+
+commit facc390f766b99ab2dd2502dd32d549daacbfb8a (origin/feat/m4-api-eval, feat/m4-api-eval)
+Author: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+Date:   Mon Dec 7 13:36:08 2026 +0000
+
+    [M4] Wire evaluator, /health, and scenario tests to M3 RulesEngine, fix ruff lint, and capture live UI screenshots
+
+ docs/AI_USAGE_LOG.md                               |  19 +-
+ evidence/m4/eval_mock.json                         | 311 +++++++++++----------
+ evidence/m4/eval_mock.md                           |   7 +-
+ evidence/m4/eval_mock_run.log                      |   7 +-
+ evidence/m4/pytest_full.log                        | 230 ++++++++-------
+ .../m4/screenshots/01_health_and_uc1_success.png   | Bin 0 -> 84141 bytes
+ .../02_uc2_cooldown_failed_and_uc3_pending.png     | Bin 0 -> 82345 bytes
+ .../03_uc4_multiturn_simulated_and_state.png       | Bin 0 -> 102098 bytes
+ .../screenshots/04_neg2_clarification_recovery.png | Bin 0 -> 65086 bytes
+ .../m4/transcripts/NEG-1_unknown_hive_recovery.md  |  74 ++---
+ .../transcripts/NEG-2_ambiguous_clarification.md   |  38 +--
+ evidence/m4/transcripts/UC-1_routine_inspection.md |  45 +--
+ .../m4/transcripts/UC-2_premature_oxalic_acid.md   |  43 +--
+ .../m4/transcripts/UC-3_formic_acid_honey_super.md |  42 +--
+ .../transcripts/UC-4_multiturn_h305_simulated.md   |  71 ++---
+ evidence/m4/transcripts/UC-5_yard_eligibility.md   |  41 +--
+ report/technical_report.md                         |   9 +-
+ src/api/__init__.py                                |   4 +-
+ src/api/app.py                                     |   9 +-
+ src/api/evaluator.py                               | 165 +++++++++--
+ src/api/orchestrator.py                            |  47 +++-
+ src/api/routes.py                                  |   2 +-
+ tests/test_scenarios.py                            |  98 +++++--
+ 23 files changed, 684 insertions(+), 578 deletions(-)
+
+commit ca538192d38299401a3ddf0a333e7ee661d54ffc
+Merge: 7d336dc 6dc61f3
+Author: Manish Devraj <manish.devraj@gmail.com>
+Date:   Mon Dec 7 18:49:25 2026 +0530
+
+    Merge pull request #21 from manishdevraj/feat/m3-domain
+    
+    [M3] Implement deterministic DomainStore, RulesEngine, synthetic datasets, and domain tests
+
+commit 6dc61f363c6e1accf5fc4ad74d431def0873637b (origin/feat/m3-domain, feat/m3-domain)
+Author: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+Date:   Mon Dec 7 13:08:56 2026 +0000
+
+    [M3] Capture domain verification evidence, CLI tool demo, walkthrough notes, and D5 disclosure
+
+ CONTRIBUTIONS.md                    |   2 +-
+ docs/AI_USAGE_LOG.md                |  21 +++-
+ evidence/m3/domain_tests.log        |   8 +-
+ evidence/m3/domain_tool_demo.log    | 191 ++++++++++++++++++++++++++++++++++++
+ evidence/m3/git_history_m3.log      | 139 ++++++++++++++++++++++++++
+ evidence/m3/m3_walkthrough_notes.md |  63 ++++++++++++
+ report/technical_report.md          |  10 +-
+ 7 files changed, 426 insertions(+), 8 deletions(-)
+
+commit 93e045eec19dc723868fe160a04d5f07390bf659
+Author: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+Date:   Mon Dec 7 13:00:45 2026 +0000
+
+    [M3] Implement deterministic DomainStore, RulesEngine, synthetic datasets, and domain tests
+
+ data/hives.json              | 347 ++++++++++++++++
+ data/rules.json              |  84 ++++
+ data/treatments.json         |  51 +++
+ evidence/m3/domain_tests.log |  28 ++
+ src/domain/__init__.py       |   9 +
+ src/domain/rules_engine.py   | 959 +++++++++++++++++++++++++++++++++++++++++++
+ src/domain/store.py          | 439 ++++++++++++++++++++
+ tests/test_domain.py         | 443 ++++++++++++++++++++
+ 8 files changed, 2360 insertions(+)
+
+commit 7d336dc1b81f3c3e62c37824ffa4b9a93e3320d0
+Merge: 38f58e3 1dd8c8b
+Author: Manish Devraj <manish.devraj@gmail.com>
+Date:   Mon Dec 7 18:42:44 2026 +0530
+
+    Merge pull request #20 from manishdevraj/feat/m4-unattached-test-isolation
+    
+    [M4] Isolate unattached-domain test in test_scenarios.py from M3 auto-discovery
+
+commit 1dd8c8b98fbe01c5b0ef4cd009940eb55c661ccb (origin/feat/m4-unattached-test-isolation)
+Author: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+Date:   Mon Dec 7 13:01:41 2026 +0000
+
+    [M4] Isolate unattached-domain test in test_scenarios.py from M3 auto-discovery
+
+ tests/test_scenarios.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+commit 38f58e3bb0992ba964d39f060b16d26238369735
+Merge: 287ad40 0dd72f1
+Author: Muskan05662 <2025aa05662@wilp.bits-pilani.ac.in>
+Date:   Sun Dec 6 12:21:53 2026 +0530
+
+    Merge pull request #19 from manishdevraj/feat/m4-api-eval
+    
+    [M4] Flask API, UI, Orchestration and Scenario Evaluation
+
+commit 0dd72f10caebf270a0809287f15ceba6d7f9be87
+Author: muskan sharma <muskansharma@muskans-MacBook-Air.local>
+Date:   Sun Dec 6 12:08:40 2026 +0530
+
+    [M4] Implement Flask API, chat UI, orchestration, scenario testing and evaluation
+
+ .env.example                                       |    2 +-
+ CONTRIBUTIONS.md                                   |    2 +-
+ docs/AI_USAGE_LOG.md                               |   28 +-
+ evidence/m4/eval_mock.json                         | 1347 ++++++++++++++++++++
+ evidence/m4/eval_mock.md                           |   49 +
+ evidence/m4/eval_mock_run.log                      |    7 +
+ evidence/m4/git_history_m4.log                     |   15 +
+ evidence/m4/pytest_full.log                        |  115 ++
+ evidence/m4/step1_flask_setup.log                  |   21 +
+ evidence/m4/step2_api_validation.log               |   11 +
+ evidence/m4/step3_orchestration_multi_action.log   |   12 +
+ evidence/m4/step4_dialogue_status_grounding.log    |   15 +
+ evidence/m4/step5_chat_ui.log                      |   29 +
+ evidence/m4/step6_scenario_tests.log               |   24 +
+ evidence/m4/step7_benchmark_eval.log               |   50 +
+ evidence/m4/step8_pwv_final_verification.log       |  136 ++
+ .../m4/transcripts/NEG-1_unknown_hive_recovery.md  |   60 +
+ .../transcripts/NEG-2_ambiguous_clarification.md   |   31 +
+ evidence/m4/transcripts/UC-1_routine_inspection.md |   35 +
+ .../m4/transcripts/UC-2_premature_oxalic_acid.md   |   33 +
+ .../m4/transcripts/UC-3_formic_acid_honey_super.md |   32 +
+ .../transcripts/UC-4_multiturn_h305_simulated.md   |   55 +
+ evidence/m4/transcripts/UC-5_yard_eligibility.md   |   31 +
+ requirements.txt                                   |    1 +
+ src/api/__init__.py                                |   59 +
+ src/api/app.py                                     |  290 +++++
+ src/api/evaluator.py                               | 1318 +++++++++++++++++++
+ src/api/main.py                                    |    7 +
+ src/api/orchestrator.py                            | 1188 +++++++++++++++++
+ src/api/routes.py                                  |  181 +++
+ src/api/templates/index.html                       |  812 ++++++++++++
+ tests/test_scenarios.py                            |  645 ++++++++++
+ 32 files changed, 6637 insertions(+), 4 deletions(-)
+
+commit 287ad40edf22c4939911cedeafe11d48f2919148
+Merge: 6042e6c 9c6bdf2
+Author: BT-WILP <2025aa05492@wilp.bits-pilani.ac.in>
+Date:   Sat Dec 5 13:40:26 2026 +0530
+
+    Merge pull request #18 from manishdevraj/feat/m1-dialogue
+    
+    Feat/m1 dialogue
