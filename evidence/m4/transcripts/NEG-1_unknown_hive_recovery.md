@@ -1,60 +1,34 @@
-# NEG-1: Unknown Hive H-999 & Graceful Recovery
+# NEG-1 — Unknown Hive H-999 & Graceful Recovery
 
-- **Description:** Rejects unknown hive H-999 with FAILED, then recovers cleanly on H-104.
-- **Session ID:** `transcript-neg-1`
-- **Evaluation Mode:** `LLM_MODE=mock` (`deterministic-mock`)
-- **Domain Backend:** `ScenarioRulesEngine` test double over isolated temporary JSON dataset (`M3 src/domain/` unattached)
+- **Session ID:** `eval-neg-1-r1-d4de1e`
+- **LLM Mode:** `mock`
+- **Domain Engine:** `src.domain.RulesEngine (M3)`
+- **Outcome:** `PASS`
 
 ## Turn 1
-- **User Input:** `Log inspection for H-999: queen spotted, solid brood, 2 mites.`
-- **Expected Status:** `FAILED`
-- **Actual Status:** `FAILED` (`HTTP 200`, `latency_ms=3.671`)
-- **Intent:** `LOG_INSPECTION` | **Result:** `PASS`
-- **Assistant Response:**
+- **User:** Log inspection for H-999: queen spotted, solid brood, 2 mites.
+- **Intent:** `LOG_INSPECTION`
+- **Status:** `FAILED` (`latency_ms=11.734`)
+- **Needs Clarification:** `False`
+- **Extracted Slots:** `{"brood_pattern": "SOLID", "hive_id": "H-999", "notes": "Log inspection for H-999: queen spotted, solid brood, 2 mites.", "queen_status": "SIGHTED", "varroa_mite_count": 2.0}`
+- **Missing Slots:** `[]`
+
+**Assistant Reply:**
 ```text
-[STATUS: FAILED] Action blocked and not completed (LOG_INSPECTION / UNKNOWN_HIVE_ID): Hive H-999 was not found in the apiary registry.
+[STATUS: FAILED] Action blocked and not completed (LOG_INSPECTION / UNKNOWN_HIVE_ID): Cannot log inspection: hive 'H-999' was not found.
 Evidence: hive_id=H-999.
-```
-- **Relevant Dialogue State (`GET /state/<session_id>`):**
-```json
-{
-  "active_hive_id": "H-999",
-  "current_intent": "LOG_INSPECTION",
-  "awaiting_clarification": false,
-  "filled_slots": {
-    "hive_id": "H-999",
-    "queen_status": "SIGHTED",
-    "brood_pattern": "SOLID",
-    "varroa_mite_count": 2.0
-  },
-  "missing_slots": []
-}
 ```
 
 ## Turn 2
-- **User Input:** `Log inspection for H-104: queen spotted, solid brood, 2 mites.`
-- **Expected Status:** `SUCCESS`
-- **Actual Status:** `SUCCESS` (`HTTP 200`, `latency_ms=4.389`)
-- **Intent:** `LOG_INSPECTION` | **Result:** `PASS`
-- **Assistant Response:**
-```text
-[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Routine inspection saved for H-104.
-Evidence: hive_id=H-104, queen_status=SIGHTED, brood_pattern=SOLID, varroa_mite_count=2.0.
-```
-- **Relevant Dialogue State (`GET /state/<session_id>`):**
-```json
-{
-  "active_hive_id": "H-104",
-  "current_intent": "LOG_INSPECTION",
-  "awaiting_clarification": false,
-  "filled_slots": {
-    "hive_id": "H-104",
-    "queen_status": "SIGHTED",
-    "brood_pattern": "SOLID",
-    "varroa_mite_count": 2.0
-  },
-  "missing_slots": []
-}
-```
+- **User:** Log inspection for H-104: queen spotted, solid brood, 2 mites.
+- **Intent:** `LOG_INSPECTION`
+- **Status:** `SUCCESS` (`latency_ms=12.056`)
+- **Needs Clarification:** `False`
+- **Extracted Slots:** `{"brood_pattern": "SOLID", "hive_id": "H-104", "notes": "Log inspection for H-104: queen spotted, solid brood, 2 mites.", "queen_status": "SIGHTED", "varroa_mite_count": 2.0}`
+- **Missing Slots:** `[]`
 
-**Scenario Result:** `PASS`
+**Assistant Reply:**
+```text
+[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.
+Evidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=2.0, observations_count=2.
+```

@@ -1,10 +1,11 @@
 # ApiGuard Evaluation Report (`llm_mode=mock`)
 
-- **Generated (UTC):** `2026-12-06T06:32:45.953714+00:00`
+- **Generated (UTC):** `2026-12-07T13:32:56.014285+00:00`
 - **Model ID:** `qwen2.5:7b-instruct-q4_K_M`
 - **LLM Mode:** `mock`
 - **Quantization:** `Q4_K_M`
 - **Inference Framework:** `deterministic-mock`
+- **Domain Rules Engine:** `src.domain.RulesEngine (M3)`
 - **Python Version:** `3.12.16`
 
 ## Test Workload
@@ -24,13 +25,13 @@
 ## Response Latency (ms)
 | p50 | p95 | Mean | Min | Max |
 | ---: | ---: | ---: | ---: | ---: |
-| 3.017 | 4.169 | 3.189 | 2.166 | 5.513 |
+| 11.621 | 21.39 | 12.186 | 3.369 | 24.555 |
 
 ## Library Versions
 | Package | Version |
 | :--- | :--- |
 | `flask` | `3.1.0` |
-| `pydantic` | `2.10.4` |
+| `pydantic` | `2.14.4` |
 | `pydantic-settings` | `2.7.1` |
 | `openai` | `1.59.3` |
 | `python-dotenv` | `1.0.1` |

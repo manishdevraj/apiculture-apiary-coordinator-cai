@@ -12,7 +12,7 @@ import os
 import re
 import tempfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
@@ -20,7 +20,6 @@ from dotenv import load_dotenv
 
 from src.dialogue import DialogueSessionManager
 from src.nlu import (
-    ExtractionResult,
     IntentSlotExtractor,
     LLMClient,
     PreprocessedInput,
@@ -129,7 +128,7 @@ def normalize_extracted_slots(
 
 
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 @runtime_checkable
@@ -822,17 +821,51 @@ class ApiaryOrchestrator:
         )
 
     def _collect_dataset_counts(self, active_store: SessionStoreProtocol) -> dict[str, int]:
-        """Compute live dataset counts from the active data repository."""
+        """Compute live dataset counts from M3 DomainStore when attached, else active store."""
+        session_count = 0
+        if hasattr(active_store, "read_state"):
+            state = active_store.read_state()  # type: ignore[attr-defined]
+            sessions = state.get("sessions", {})
+            session_count = len(sessions) if isinstance(sessions, dict) else 0
+
+        domain_store = getattr(self.domain_executor, "store", None)
+        if domain_store is not None and hasattr(domain_store, "list_hives"):
+            hives = [h for h in domain_store.list_hives() if isinstance(h, dict)]
+            apiary_count = len(
+                {
+                    str(h.get("yard") or h.get("apiary_id"))
+                    for h in hives
+                    if h.get("yard") or h.get("apiary_id")
+                }
+            )
+            inspections_count = sum(
+                len(h.get("observations", h.get("inspections", [])))
+                for h in hives
+                if isinstance(h.get("observations", h.get("inspections", [])), list)
+            )
+            if hasattr(domain_store, "list_treatments"):
+                treatments_count = len(domain_store.list_treatments())
+            else:
+                treatments_count = sum(
+                    len(h.get("treatments", []))
+                    for h in hives
+                    if isinstance(h.get("treatments"), list)
+                )
+            return {
+                "apiaries": apiary_count,
+                "hives": len(hives),
+                "inspections": inspections_count,
+                "treatments": treatments_count,
+                "sessions": session_count,
+            }
+
         if hasattr(active_store, "read_state"):
             state = active_store.read_state()  # type: ignore[attr-defined]
             apiaries = [a for a in state.get("apiaries", []) if isinstance(a, dict)]
             hives = [h for h in state.get("hives", []) if isinstance(h, dict)]
-            sessions = state.get("sessions", {})
-            session_count = len(sessions) if isinstance(sessions, dict) else 0
         else:
             apiaries = []
             hives = active_store.list_hives()
-            session_count = 0
 
         inspections_count = sum(
             len(h.get("inspections", []))

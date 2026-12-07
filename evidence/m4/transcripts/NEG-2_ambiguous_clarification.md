@@ -1,31 +1,19 @@
-# NEG-2: Ambiguous South Yard Acid Request (Clarification)
+# NEG-2 — Ambiguous South Yard Acid Request (Clarification)
 
-- **Description:** Asks for clarification on ambiguous hive and unspecified acid without calling RulesEngine.
-- **Session ID:** `transcript-neg-2`
-- **Evaluation Mode:** `LLM_MODE=mock` (`deterministic-mock`)
-- **Domain Backend:** `ScenarioRulesEngine` test double over isolated temporary JSON dataset (`M3 src/domain/` unattached)
+- **Session ID:** `eval-neg-2-r1-2ad7a4`
+- **LLM Mode:** `mock`
+- **Domain Engine:** `src.domain.RulesEngine (M3)`
+- **Outcome:** `PASS`
 
 ## Turn 1
-- **User Input:** `Treat the weak hive in South Yard with acid`
-- **Expected Status:** `CLARIFICATION_REQUIRED`
-- **Actual Status:** `CLARIFICATION_REQUIRED` (`HTTP 200`, `latency_ms=2.436`)
-- **Intent:** `APPLY_TREATMENT` | **Result:** `PASS`
-- **Assistant Response:**
+- **User:** Treat the weak hive in South Yard with acid
+- **Intent:** `APPLY_TREATMENT`
+- **Status:** `CLARIFICATION_REQUIRED` (`latency_ms=8.001`)
+- **Needs Clarification:** `True`
+- **Extracted Slots:** `{"yard": "South Yard"}`
+- **Missing Slots:** `['hive_id', 'treatment_agent']`
+
+**Assistant Reply:**
 ```text
 Which hive do you mean? Please provide the hive ID.
 ```
-- **Relevant Dialogue State (`GET /state/<session_id>`):**
-```json
-{
-  "active_hive_id": null,
-  "current_intent": "APPLY_TREATMENT",
-  "awaiting_clarification": true,
-  "filled_slots": {},
-  "missing_slots": [
-    "hive_id",
-    "treatment_agent"
-  ]
-}
-```
-
-**Scenario Result:** `PASS`

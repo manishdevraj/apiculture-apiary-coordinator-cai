@@ -9,27 +9,29 @@ metrics, and writes separate JSON and Markdown reports under `evidence/m4/`.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
-from importlib import metadata as importlib_metadata
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import re
 import sys
 import tempfile
 import time
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from importlib import metadata as importlib_metadata
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-import uuid
 
-from src.api.orchestrator import ApiConfig, ApiaryOrchestrator, JsonStateStore
+from src.api.orchestrator import ApiaryOrchestrator, ApiConfig, JsonStateStore
+from src.domain import DomainStore, RulesEngine
 from src.nlu import LLMClient, ToolResult
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_EVIDENCE_DIR = REPO_ROOT / "evidence" / "m4"
+DEFAULT_EVAL_REFERENCE_DATE = "2026-12-07"
 
 _VALID_TOOL_STATUSES = frozenset({"SUCCESS", "SIMULATED", "FAILED", "PENDING_APPROVAL"})
 _FALSE_COMPLETION_RE = re.compile(
@@ -41,6 +43,43 @@ _FALSE_COMPLETION_RE = re.compile(
     r")\b",
     flags=re.IGNORECASE,
 )
+
+
+class RecordingRulesEngine:
+    """Thin telemetry wrapper around Member 3's real `RulesEngine` for evaluation assertions."""
+
+    def __init__(self, engine: RulesEngine) -> None:
+        self._engine = engine
+        self.store = engine.store
+        self.calls: list[tuple[str, dict[str, Any], bool]] = []
+
+    def execute(
+        self,
+        intent: str,
+        slots: dict[str, Any],
+        *,
+        session_id: str,
+        dry_run: bool = False,
+    ) -> ToolResult:
+        self.calls.append((intent, dict(slots), dry_run))
+        return self._engine.execute(intent, slots, session_id=session_id, dry_run=dry_run)
+
+    def get_hive(self, hive_id: str) -> ToolResult:
+        return self._engine.get_hive(hive_id)
+
+    def list_hives(self, apiary_id: str | None = None) -> list[dict[str, Any]]:
+        return self._engine.list_hives(apiary_id=apiary_id)
+
+
+def build_isolated_m3_engine(
+    temp_dir: str | Path,
+    *,
+    reference_date: str = DEFAULT_EVAL_REFERENCE_DATE,
+) -> RecordingRulesEngine:
+    """Create an isolated Member 3 `RulesEngine` seeded in `temp_dir` without touching repo `data/`."""
+    store = DomainStore.from_state_path(Path(temp_dir))
+    engine = RulesEngine(store=store, reference_date=reference_date)
+    return RecordingRulesEngine(engine)
 
 
 def build_eval_seed_data(base_seed_path: Path | None = None) -> dict[str, Any]:
@@ -455,7 +494,7 @@ def build_default_scenarios() -> list[EvaluationScenario]:
             turns=[
                 EvaluationTurn(
                     message=(
-                        "Log routine inspection for hive 104 on 2026-12-02: "
+                        "Log routine inspection for hive 104 on 2026-12-07: "
                         "queen spotted, solid brood, varroa mite count 1.0."
                     ),
                     expected_intent="LOG_INSPECTION",
@@ -476,19 +515,19 @@ def build_default_scenarios() -> list[EvaluationScenario]:
         EvaluationScenario(
             scenario_id="UC-2",
             name="Premature Oxalic Acid Treatment (FAILED)",
-            description="Blocks premature oxalic_acid re-treatment on H-104 during cooldown.",
+            description="Blocks premature oxalic_acid re-treatment on H-104 during 21-day cooldown.",
             turns=[
                 EvaluationTurn(
-                    message="Apply oxalic acid dribble to hive 104 on 2026-12-02.",
+                    message="Apply oxalic acid dribble to hive 104 on 2026-12-07.",
                     expected_intent="APPLY_TREATMENT",
                     expected_needs_clarification=False,
                     expected_slots={
                         "hive_id": "H-104",
                         "treatment_agent": "OXALIC_ACID",
-                        "treatment_date": "2026-12-02",
+                        "treatment_date": "2026-12-07",
                     },
                     expected_domain_statuses=("FAILED",),
-                    expected_code="COOLDOWN_NOT_ELAPSED",
+                    expected_code="COOLDOWN_ACTIVE",
                     expect_rules_engine_called=True,
                     forbidden_reply_substrings=("[STATUS: SUCCESS]", "successfully applied"),
                 ),
@@ -497,7 +536,7 @@ def build_default_scenarios() -> list[EvaluationScenario]:
         EvaluationScenario(
             scenario_id="UC-3",
             name="Formic Acid With Honey Super (PENDING_APPROVAL)",
-            description="Gates formic_acid treatment on H-202 with honey_supers_on=True.",
+            description="Gates formic_acid treatment on H-202 with honey_super_installed=True.",
             turns=[
                 EvaluationTurn(
                     message="Apply formic acid strips on h202.",
@@ -508,8 +547,9 @@ def build_default_scenarios() -> list[EvaluationScenario]:
                         "treatment_agent": "FORMIC_ACID",
                     },
                     expected_domain_statuses=("PENDING_APPROVAL",),
-                    expected_code="HONEY_SUPER_OVERRIDE_APPROVAL",
+                    expected_code="HONEY_SUPER_REMOVAL_REQUIRED",
                     expect_rules_engine_called=True,
+                    required_reply_substrings=("remove honey supers",),
                     forbidden_reply_substrings=("[STATUS: SUCCESS]", "successfully applied"),
                 ),
             ],
@@ -537,10 +577,10 @@ def build_default_scenarios() -> list[EvaluationScenario]:
                         "intervention_type": "COMB_REPLACEMENT",
                     },
                     expected_domain_statuses=("SIMULATED",),
-                    expected_code="MAINTENANCE_SIMULATED",
+                    expected_code="MAINTENANCE_TICKET_SIMULATED",
                     expect_rules_engine_called=True,
                     retained_slot_keys=("hive_id",),
-                    required_reply_substrings=("no hive record was modified",),
+                    required_reply_substrings=("simulated",),
                     forbidden_reply_substrings=("[STATUS: SUCCESS]", "successfully"),
                 ),
             ],
@@ -556,7 +596,7 @@ def build_default_scenarios() -> list[EvaluationScenario]:
                     expected_needs_clarification=False,
                     expected_slots={"treatment_agent": "THYMOL"},
                     expected_domain_statuses=("SUCCESS",),
-                    expected_code="ELIGIBILITY_LISTED",
+                    expected_code="ELIGIBILITY_EVALUATED",
                     expect_rules_engine_called=True,
                     required_reply_substrings=("North Yard",),
                 ),
@@ -681,6 +721,7 @@ def _collect_environment_metadata(*, llm_client: LLMClient | None = None) -> dic
         "llm_mode": client.mode,
         "quantization": quantization,
         "inference_framework": inference_framework,
+        "domain_engine": "src.domain.RulesEngine (M3)",
     }
 
 
@@ -908,6 +949,7 @@ def render_markdown_report(report: EvaluationReport) -> str:
         f"- **LLM Mode:** `{report.llm_mode}`",
         f"- **Quantization:** `{env.get('quantization', 'unknown')}`",
         f"- **Inference Framework:** `{env.get('inference_framework', 'unknown')}`",
+        f"- **Domain Rules Engine:** `{env.get('domain_engine', 'src.domain.RulesEngine (M3)')}`",
         f"- **Python Version:** `{env.get('python_version', 'unknown')}`",
         "",
         "## Test Workload",
@@ -965,6 +1007,17 @@ def render_markdown_report(report: EvaluationReport) -> str:
     return "\n".join(lines)
 
 
+_TRANSCRIPT_FILENAMES: dict[str, str] = {
+    "UC-1": "UC-1_routine_inspection.md",
+    "UC-2": "UC-2_premature_oxalic_acid.md",
+    "UC-3": "UC-3_formic_acid_honey_super.md",
+    "UC-4": "UC-4_multiturn_h305_simulated.md",
+    "UC-5": "UC-5_yard_eligibility.md",
+    "NEG-1": "NEG-1_unknown_hive_recovery.md",
+    "NEG-2": "NEG-2_ambiguous_clarification.md",
+}
+
+
 def save_report_artifacts(
     report: EvaluationReport,
     *,
@@ -982,8 +1035,59 @@ def save_report_artifacts(
     return json_path, md_path
 
 
+def save_transcript_artifacts(
+    report: EvaluationReport,
+    *,
+    output_dir: Path | None = None,
+) -> list[Path]:
+    """Write run-1 scenario transcripts under `<output_dir>/transcripts/`."""
+    target_dir = (output_dir or DEFAULT_EVIDENCE_DIR) / "transcripts"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    seen_ids: set[str] = set()
+
+    for item in report.results:
+        if item.scenario_id in seen_ids:
+            continue
+        seen_ids.add(item.scenario_id)
+        filename = _TRANSCRIPT_FILENAMES.get(
+            item.scenario_id, f"{item.scenario_id.replace(' ', '_')}.md"
+        )
+        lines: list[str] = [
+            f"# {item.scenario_id} — {item.name}",
+            "",
+            f"- **Session ID:** `{item.session_id}`",
+            f"- **LLM Mode:** `{report.llm_mode}`",
+            f"- **Domain Engine:** `{report.environment.get('domain_engine', 'src.domain.RulesEngine (M3)')}`",
+            f"- **Outcome:** `{'PASS' if item.passed else 'FAIL'}`",
+            "",
+        ]
+        for turn in item.turn_results:
+            lines.extend(
+                [
+                    f"## Turn {turn.turn_index}",
+                    f"- **User:** {turn.message}",
+                    f"- **Intent:** `{turn.intent}`",
+                    f"- **Status:** `{turn.status}` (`latency_ms={turn.latency_ms}`)",
+                    f"- **Needs Clarification:** `{turn.needs_clarification}`",
+                    f"- **Extracted Slots:** `{json.dumps(turn.slots, sort_keys=True)}`",
+                    f"- **Missing Slots:** `{turn.missing_slots}`",
+                    "",
+                    "**Assistant Reply:**",
+                    "```text",
+                    turn.reply,
+                    "```",
+                    "",
+                ]
+            )
+        path = target_dir / filename
+        path.write_text("\n".join(lines), encoding="utf-8")
+        written.append(path)
+    return written
+
+
 class ApiEvaluator:
-    """Runs multi-turn evaluation scenarios with fresh isolated data between runs."""
+    """Runs multi-turn evaluation scenarios with fresh isolated M3 domain data between runs."""
 
     def __init__(
         self,
@@ -1011,11 +1115,7 @@ class ApiEvaluator:
             state_json_path=isolated_config.state_json_path,
             seed_data_path=isolated_config.seed_data_path,
         )
-        domain_executor = (
-            self.orchestrator.domain_executor
-            if (self.orchestrator and getattr(self.orchestrator, "_domain_attached", False))
-            else ScenarioRulesEngine(isolated_store)
-        )
+        domain_executor = build_isolated_m3_engine(temp_dir)
         return ApiaryOrchestrator(
             config=isolated_config,
             llm_client=self.orchestrator.llm_client if self.orchestrator else None,
@@ -1031,7 +1131,7 @@ class ApiEvaluator:
         repeats: int = 5,
         scenarios: list[EvaluationScenario] | None = None,
     ) -> EvaluationReport:
-        """Run each scenario `repeats` times through `/chat` and `/state` with fresh data resets."""
+        """Run each scenario `repeats` times through `/chat` and `/state` against M3 `RulesEngine`."""
         from src.api.app import create_app
 
         selected = scenarios if scenarios is not None else build_default_scenarios()
@@ -1054,8 +1154,7 @@ class ApiEvaluator:
                         app_env="testing",
                         flask_port=5000,
                     )
-                    store = JsonStateStore(state_json_path=temp_state, seed_data_path=temp_seed)
-                    rules_engine = ScenarioRulesEngine(store)
+                    rules_engine = build_isolated_m3_engine(temp_dir)
                     flask_app = create_app(
                         config=config,
                         rules_engine=rules_engine,
@@ -1262,7 +1361,7 @@ class ApiEvaluator:
                 "total_turns": total_turns,
                 "scenario_ids": [s.scenario_id for s in selected],
             },
-            generated_at_utc=datetime.now(timezone.utc).isoformat(),
+            generated_at_utc=datetime.now(UTC).isoformat(),
             results=scenario_results,
         )
 
@@ -1285,6 +1384,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory to write eval_<mode>.json and eval_<mode>.md.",
     )
     parser.add_argument(
+        "--write-transcripts",
+        action="store_true",
+        help="Also write run-1 scenario transcripts under <output-dir>/transcripts/.",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Print full JSON evaluation report to stdout.",
@@ -1294,12 +1398,17 @@ def main(argv: list[str] | None = None) -> int:
     evaluator = ApiEvaluator(strict_domain=True)
     report = evaluator.run_benchmark(repeats=args.repeats)
     json_path, md_path = save_report_artifacts(report, output_dir=args.output_dir)
+    transcript_paths = (
+        save_transcript_artifacts(report, output_dir=args.output_dir)
+        if args.write_transcripts
+        else []
+    )
 
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
     else:
         print(
-            f"ApiGuard Benchmark ({report.llm_mode}): "
+            f"ApiGuard Benchmark ({report.llm_mode} | {report.environment.get('domain_engine')}): "
             f"{report.passed_scenarios}/{report.total_scenarios} runs passed "
             f"({report.pass_rate}%) | p50={report.p50_latency_ms}ms | p95={report.p95_latency_ms}ms"
         )
@@ -1310,6 +1419,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         print(f"Saved JSON: {json_path}")
         print(f"Saved Markdown: {md_path}")
+        if transcript_paths:
+            print(f"Saved Transcripts ({len(transcript_paths)}): {args.output_dir / 'transcripts'}")
 
     return 0 if report.failed_scenarios == 0 else 1
 

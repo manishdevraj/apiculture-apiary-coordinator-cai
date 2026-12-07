@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import importlib
-from pathlib import Path
+import os
 import time
+from pathlib import Path
 from typing import Any
 
 from flask import Flask, Response, current_app, jsonify, render_template, request
 
 from src.api.orchestrator import (
-    ApiConfig,
-    ApiaryOrchestrator,
     _VALIDATION_ERROR_CODES,
+    ApiaryOrchestrator,
+    ApiConfig,
     _state_to_dict,
 )
 from src.api.routes import api_bp
@@ -284,7 +285,7 @@ app = create_app()
 if __name__ == "__main__":
     runtime_config = app.extensions["api_config"]
     app.run(
-        host="0.0.0.0",
+        host=os.getenv("FLASK_HOST", "127.0.0.1"),
         port=runtime_config.flask_port,
         debug=(runtime_config.app_env == "development"),
     )
