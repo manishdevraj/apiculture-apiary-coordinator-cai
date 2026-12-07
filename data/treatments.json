@@ -1,0 +1,51 @@
+[
+  {
+    "treatment_id": "TRT-101-01",
+    "hive_id": "H-101",
+    "agent": "thymol",
+    "applied_date": "2026-10-01",
+    "status": "COMPLETED"
+  },
+  {
+    "treatment_id": "TRT-102-01",
+    "hive_id": "H-102",
+    "agent": "oxalic_acid",
+    "applied_date": "2026-10-15",
+    "status": "COMPLETED"
+  },
+  {
+    "treatment_id": "TRT-104-01",
+    "hive_id": "H-104",
+    "agent": "oxalic_acid",
+    "applied_date": "2026-11-28",
+    "status": "COMPLETED"
+  },
+  {
+    "treatment_id": "TRT-201-01",
+    "hive_id": "H-201",
+    "agent": "amitraz",
+    "applied_date": "2026-11-20",
+    "status": "ACTIVE"
+  },
+  {
+    "treatment_id": "TRT-204-01",
+    "hive_id": "H-204",
+    "agent": "oxalic_acid",
+    "applied_date": "2026-10-10",
+    "status": "COMPLETED"
+  },
+  {
+    "treatment_id": "TRT-207-01",
+    "hive_id": "H-207",
+    "agent": "formic_acid",
+    "applied_date": "2026-11-25",
+    "status": "ACTIVE"
+  },
+  {
+    "treatment_id": "TRT-302-01",
+    "hive_id": "H-302",
+    "agent": "thymol",
+    "applied_date": "2026-10-20",
+    "status": "COMPLETED"
+  }
+]

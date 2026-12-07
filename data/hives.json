@@ -1,0 +1,347 @@
+[
+  {
+    "hive_id": "H-101",
+    "yard": "North Yard",
+    "apiary_id": "APIARY-NORTH-01",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 6,
+    "varroa_per_100": 2.4,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-10",
+    "colony_strength": "strong",
+    "observations": [
+      {
+        "inspection_date": "2026-11-10",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 6,
+        "varroa_per_100": 2.4,
+        "notes": "Overdue for follow-up inspection; honey supers removed after autumn flow."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-102",
+    "yard": "North Yard",
+    "apiary_id": "APIARY-NORTH-01",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "MODERATE",
+    "brood_frames": 5,
+    "varroa_per_100": 3.2,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-12",
+    "colony_strength": "moderate",
+    "observations": [
+      {
+        "inspection_date": "2026-11-12",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "MODERATE",
+        "brood_frames": 5,
+        "varroa_per_100": 3.2,
+        "notes": "Overdue inspection; prior oxalic acid cooldown expired."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-103",
+    "yard": "North Yard",
+    "apiary_id": "APIARY-NORTH-01",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 7,
+    "varroa_per_100": 1.8,
+    "honey_super_installed": true,
+    "honey_supers_on": true,
+    "last_inspection_date": "2026-12-01",
+    "colony_strength": "strong",
+    "observations": [
+      {
+        "inspection_date": "2026-12-01",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 7,
+        "varroa_per_100": 1.8,
+        "notes": "Honey supers actively filling; calm temperament."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-104",
+    "yard": "North Yard",
+    "apiary_id": "APIARY-NORTH-01",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 6,
+    "varroa_per_100": 2.0,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-28",
+    "colony_strength": "moderate",
+    "observations": [
+      {
+        "inspection_date": "2026-11-28",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 6,
+        "varroa_per_100": 2.0,
+        "notes": "Baseline inspection prior to oxalic acid dribble on 2026-11-28."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-305",
+    "yard": "North Yard",
+    "apiary_id": "APIARY-NORTH-01",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 6,
+    "varroa_per_100": 1.5,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-29",
+    "colony_strength": "strong",
+    "observations": [
+      {
+        "inspection_date": "2026-11-29",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 6,
+        "varroa_per_100": 1.5,
+        "notes": "Healthy colony baseline; minor darkened comb noted on outer frames."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-201",
+    "yard": "South Yard",
+    "apiary_id": "APIARY-SOUTH-02",
+    "queen_status": "MISSING",
+    "brood_pattern": "SPOTTY",
+    "brood_frames": 2,
+    "varroa_per_100": 5.6,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-25",
+    "colony_strength": "weak",
+    "observations": [
+      {
+        "inspection_date": "2026-11-25",
+        "queen_status": "MISSING",
+        "brood_pattern": "SPOTTY",
+        "brood_frames": 2,
+        "varroa_per_100": 5.6,
+        "notes": "Weak queenless colony; amitraz strips currently within active window."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-204",
+    "yard": "South Yard",
+    "apiary_id": "APIARY-SOUTH-02",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SPOTTY",
+    "brood_frames": 3,
+    "varroa_per_100": 4.4,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-26",
+    "colony_strength": "weak",
+    "observations": [
+      {
+        "inspection_date": "2026-11-26",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SPOTTY",
+        "brood_frames": 3,
+        "varroa_per_100": 4.4,
+        "notes": "Weak colony with elevated mites; eligible for oxalic acid treatment."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-205",
+    "yard": "South Yard",
+    "apiary_id": "APIARY-SOUTH-02",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "MODERATE",
+    "brood_frames": 5,
+    "varroa_per_100": 2.9,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-11",
+    "colony_strength": "moderate",
+    "observations": [
+      {
+        "inspection_date": "2026-11-11",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "MODERATE",
+        "brood_frames": 5,
+        "varroa_per_100": 2.9,
+        "notes": "Overdue for routine autumn check; no active treatments."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-206",
+    "yard": "South Yard",
+    "apiary_id": "APIARY-SOUTH-02",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 7,
+    "varroa_per_100": 1.2,
+    "honey_super_installed": true,
+    "honey_supers_on": true,
+    "last_inspection_date": "2026-12-02",
+    "colony_strength": "strong",
+    "observations": [
+      {
+        "inspection_date": "2026-12-02",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 7,
+        "varroa_per_100": 1.2,
+        "notes": "Strong nectar intake with supers installed."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-207",
+    "yard": "South Yard",
+    "apiary_id": "APIARY-SOUTH-02",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "MODERATE",
+    "brood_frames": 4,
+    "varroa_per_100": 3.8,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-30",
+    "colony_strength": "moderate",
+    "observations": [
+      {
+        "inspection_date": "2026-11-30",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "MODERATE",
+        "brood_frames": 4,
+        "varroa_per_100": 3.8,
+        "notes": "Formic acid strips active from 2026-11-25."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-202",
+    "yard": "East Yard",
+    "apiary_id": "APIARY-EAST-03",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 7,
+    "varroa_per_100": 3.0,
+    "honey_super_installed": true,
+    "honey_supers_on": true,
+    "last_inspection_date": "2026-12-01",
+    "colony_strength": "strong",
+    "observations": [
+      {
+        "inspection_date": "2026-12-01",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 7,
+        "varroa_per_100": 3.0,
+        "notes": "Honey supers 75% capped; requires super removal before formic or thymol."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-301",
+    "yard": "East Yard",
+    "apiary_id": "APIARY-EAST-03",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "MODERATE",
+    "brood_frames": 5,
+    "varroa_per_100": 2.7,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-14",
+    "colony_strength": "moderate",
+    "observations": [
+      {
+        "inspection_date": "2026-11-14",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "MODERATE",
+        "brood_frames": 5,
+        "varroa_per_100": 2.7,
+        "notes": "Overdue inspection in East Yard; cooldowns clear."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-302",
+    "yard": "East Yard",
+    "apiary_id": "APIARY-EAST-03",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 6,
+    "varroa_per_100": 1.6,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-12-03",
+    "colony_strength": "strong",
+    "observations": [
+      {
+        "inspection_date": "2026-12-03",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 6,
+        "varroa_per_100": 1.6,
+        "notes": "Post-thymol check looks clean; cooldown elapsed."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-303",
+    "yard": "East Yard",
+    "apiary_id": "APIARY-EAST-03",
+    "queen_status": "VIRGIN",
+    "brood_pattern": "SPOTTY",
+    "brood_frames": 3,
+    "varroa_per_100": 2.2,
+    "honey_super_installed": false,
+    "honey_supers_on": false,
+    "last_inspection_date": "2026-11-27",
+    "colony_strength": "weak",
+    "observations": [
+      {
+        "inspection_date": "2026-11-27",
+        "queen_status": "VIRGIN",
+        "brood_pattern": "SPOTTY",
+        "brood_frames": 3,
+        "varroa_per_100": 2.2,
+        "notes": "Recently emerged virgin queen; monitor brood pattern next cycle."
+      }
+    ]
+  },
+  {
+    "hive_id": "H-304",
+    "yard": "East Yard",
+    "apiary_id": "APIARY-EAST-03",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 8,
+    "varroa_per_100": 1.1,
+    "honey_super_installed": true,
+    "honey_supers_on": true,
+    "last_inspection_date": "2026-12-04",
+    "colony_strength": "strong",
+    "observations": [
+      {
+        "inspection_date": "2026-12-04",
+        "queen_status": "SIGHTED",
+        "brood_pattern": "SOLID",
+        "brood_frames": 8,
+        "varroa_per_100": 1.1,
+        "notes": "Peak brood population with honey supers on."
+      }
+    ]
+  }
+]
