@@ -558,6 +558,10 @@ def test_domain_failures_unattached_and_engine_exception(
     )
 
     # 1. DefaultDomainAdapter (unattached) -> SIMULATED on mutating intents
+    monkeypatch.setattr(
+        "src.api.app._resolve_rules_engine",
+        lambda orch: orch.domain_executor,
+    )
     unattached_app = create_app(config=config, testing=True)
     unattached_client = unattached_app.test_client()
     sim_resp = unattached_client.post(
