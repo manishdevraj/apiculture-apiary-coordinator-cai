@@ -1,0 +1,84 @@
+{
+  "overdue_inspection_days": 14,
+  "treatments": {
+    "oxalic_acid": {
+      "category": "organic",
+      "cooldown_days": 21,
+      "active_window_days": 3,
+      "honey_super_policy": "ALLOWED",
+      "honey_super_prerequisite": null,
+      "incompatible_with_active": ["amitraz", "fluvalinate", "coumaphos"]
+    },
+    "formic_acid": {
+      "category": "organic",
+      "cooldown_days": 28,
+      "active_window_days": 14,
+      "honey_super_policy": "PENDING_APPROVAL",
+      "honey_super_prerequisite": "remove honey supers",
+      "incompatible_with_active": ["amitraz", "fluvalinate", "coumaphos", "thymol"]
+    },
+    "thymol": {
+      "category": "organic",
+      "cooldown_days": 30,
+      "active_window_days": 14,
+      "honey_super_policy": "PENDING_APPROVAL",
+      "honey_super_prerequisite": "remove honey supers",
+      "incompatible_with_active": ["amitraz", "fluvalinate", "coumaphos", "formic_acid"]
+    },
+    "amitraz": {
+      "category": "synthetic_miticide",
+      "cooldown_days": 42,
+      "active_window_days": 42,
+      "honey_super_policy": "FORBIDDEN",
+      "honey_super_prerequisite": "remove honey supers",
+      "incompatible_with_active": [
+        "oxalic_acid",
+        "formic_acid",
+        "thymol",
+        "fluvalinate",
+        "coumaphos"
+      ]
+    },
+    "fluvalinate": {
+      "category": "synthetic_miticide",
+      "cooldown_days": 42,
+      "active_window_days": 42,
+      "honey_super_policy": "FORBIDDEN",
+      "honey_super_prerequisite": "remove honey supers",
+      "incompatible_with_active": [
+        "oxalic_acid",
+        "formic_acid",
+        "thymol",
+        "amitraz",
+        "coumaphos"
+      ]
+    },
+    "coumaphos": {
+      "category": "synthetic_miticide",
+      "cooldown_days": 42,
+      "active_window_days": 42,
+      "honey_super_policy": "FORBIDDEN",
+      "honey_super_prerequisite": "remove honey supers",
+      "incompatible_with_active": [
+        "oxalic_acid",
+        "formic_acid",
+        "thymol",
+        "amitraz",
+        "fluvalinate"
+      ]
+    }
+  },
+  "approval_gated_interventions": [
+    "REQUEENING",
+    "COLONY_SPLIT",
+    "BROOD_DESTRUCTION"
+  ],
+  "simulated_maintenance_actions": [
+    "COMB_REPLACEMENT",
+    "FEEDER_INSTALL",
+    "REMOVE_HONEY_SUPERS",
+    "ADD_HONEY_SUPERS",
+    "FRAME_REPLACEMENT",
+    "ENTRANCE_REDUCER"
+  ]
+}

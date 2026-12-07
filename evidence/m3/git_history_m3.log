@@ -1,0 +1,139 @@
+commit a6b0344a0025ee657ebc3cb3756250d34ddcef93 (HEAD -> feat/m3-domain, origin/feat/m3-domain)
+Author: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+Date:   Mon Dec 7 13:00:45 2026 +0000
+
+    [M3] Implement deterministic DomainStore, RulesEngine, synthetic datasets, and domain tests
+
+ data/hives.json              | 347 ++++++++++++++++
+ data/rules.json              |  84 ++++
+ data/treatments.json         |  51 +++
+ evidence/m3/domain_tests.log |  28 ++
+ src/domain/__init__.py       |   9 +
+ src/domain/rules_engine.py   | 959 +++++++++++++++++++++++++++++++++++++++++++
+ src/domain/store.py          | 439 ++++++++++++++++++++
+ tests/test_domain.py         | 443 ++++++++++++++++++++
+ 8 files changed, 2360 insertions(+)
+
+commit 38f58e3bb0992ba964d39f060b16d26238369735 (origin/main, origin/HEAD, main)
+Merge: 287ad40 0dd72f1
+Author: Muskan05662 <2025aa05662@wilp.bits-pilani.ac.in>
+Date:   Sun Dec 6 12:21:53 2026 +0530
+
+    Merge pull request #19 from manishdevraj/feat/m4-api-eval
+    
+    [M4] Flask API, UI, Orchestration and Scenario Evaluation
+
+commit 0dd72f10caebf270a0809287f15ceba6d7f9be87 (origin/feat/m4-api-eval)
+Author: muskan sharma <muskansharma@muskans-MacBook-Air.local>
+Date:   Sun Dec 6 12:08:40 2026 +0530
+
+    [M4] Implement Flask API, chat UI, orchestration, scenario testing and evaluation
+
+ .env.example                                       |    2 +-
+ CONTRIBUTIONS.md                                   |    2 +-
+ docs/AI_USAGE_LOG.md                               |   28 +-
+ evidence/m4/eval_mock.json                         | 1347 ++++++++++++++++++++
+ evidence/m4/eval_mock.md                           |   49 +
+ evidence/m4/eval_mock_run.log                      |    7 +
+ evidence/m4/git_history_m4.log                     |   15 +
+ evidence/m4/pytest_full.log                        |  115 ++
+ evidence/m4/step1_flask_setup.log                  |   21 +
+ evidence/m4/step2_api_validation.log               |   11 +
+ evidence/m4/step3_orchestration_multi_action.log   |   12 +
+ evidence/m4/step4_dialogue_status_grounding.log    |   15 +
+ evidence/m4/step5_chat_ui.log                      |   29 +
+ evidence/m4/step6_scenario_tests.log               |   24 +
+ evidence/m4/step7_benchmark_eval.log               |   50 +
+ evidence/m4/step8_pwv_final_verification.log       |  136 ++
+ .../m4/transcripts/NEG-1_unknown_hive_recovery.md  |   60 +
+ .../transcripts/NEG-2_ambiguous_clarification.md   |   31 +
+ evidence/m4/transcripts/UC-1_routine_inspection.md |   35 +
+ .../m4/transcripts/UC-2_premature_oxalic_acid.md   |   33 +
+ .../m4/transcripts/UC-3_formic_acid_honey_super.md |   32 +
+ .../transcripts/UC-4_multiturn_h305_simulated.md   |   55 +
+ evidence/m4/transcripts/UC-5_yard_eligibility.md   |   31 +
+ requirements.txt                                   |    1 +
+ src/api/__init__.py                                |   59 +
+ src/api/app.py                                     |  290 +++++
+ src/api/evaluator.py                               | 1318 +++++++++++++++++++
+ src/api/main.py                                    |    7 +
+ src/api/orchestrator.py                            | 1188 +++++++++++++++++
+ src/api/routes.py                                  |  181 +++
+ src/api/templates/index.html                       |  812 ++++++++++++
+ tests/test_scenarios.py                            |  645 ++++++++++
+ 32 files changed, 6637 insertions(+), 4 deletions(-)
+
+commit 287ad40edf22c4939911cedeafe11d48f2919148
+Merge: 6042e6c 9c6bdf2
+Author: BT-WILP <2025aa05492@wilp.bits-pilani.ac.in>
+Date:   Sat Dec 5 13:40:26 2026 +0530
+
+    Merge pull request #18 from manishdevraj/feat/m1-dialogue
+    
+    Feat/m1 dialogue
+
+commit 9c6bdf2459a0869a6616878f2236a6d09263eacf (origin/feat/m1-dialogue)
+Author: BT-WILP <2025aa05492@wilp.bits-pilani.ac.in>
+Date:   Sat Dec 5 13:35:46 2026 +0530
+
+    Create state_schema.py
+
+ src/dialogue/state_schema.py | 113 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 113 insertions(+)
+
+commit ceb27d7147e9285c2dc32c0b4a88339d40e1c053
+Author: BT-WILP <2025aa05492@wilp.bits-pilani.ac.in>
+Date:   Sat Dec 5 13:35:22 2026 +0530
+
+    Create session_manager.py
+
+ src/dialogue/session_manager.py | 471 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 471 insertions(+)
+
+commit 584c3b5b6a4d1534f260186125b47b00bfbb85a7
+Author: BT-WILP <2025aa05492@wilp.bits-pilani.ac.in>
+Date:   Sat Dec 5 13:34:47 2026 +0530
+
+    Update __init__.py
+
+ src/dialogue/__init__.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+commit 6042e6c8fd73bff4042c7c55bdc569b7d38d797e
+Author: Manish Devraj <manish.devraj@gmail.com>
+Date:   Thu Dec 3 13:26:12 2026 +0530
+
+    [M2] Add Group A (UC-1..NEG-2) and Group B (NLU-1..NLU-10) scenario & guardrail tests (#15)
+    
+    Co-authored-by: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+
+ src/nlu/extractor.py    |  24 ++-
+ src/nlu/preprocessor.py |   4 +-
+ tests/test_nlu.py       | 484 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 507 insertions(+), 5 deletions(-)
+
+commit 1f1234f94a72ecffdaa3caf9dea73a3354e3c14a (feat/m2-nlu)
+Author: Manish Devraj <manish.devraj@gmail.com>
+Date:   Thu Dec 3 11:46:20 2026 +0530
+
+    docs(integrity): log Member 2 staggered AI-usage disclosure (D5) and update contribution matrix (#13)
+    
+    Co-authored-by: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+
+ CONTRIBUTIONS.md           | 13 ++++++-----
+ docs/AI_USAGE_LOG.md       | 46 +++++++++++++++++++++++++++++++++++++++
+ report/.gitkeep            |  0
+ report/technical_report.md | 54 ++++++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 108 insertions(+), 5 deletions(-)
+
+commit bb26aa7bb1551476c570fa4971119ee350371fcb
+Author: Manish Devraj <manish.devraj@gmail.com>
+Date:   Thu Dec 3 10:58:21 2026 +0530
+
+    ci: allow shared D5 docs (CONTRIBUTIONS.md, docs/AI_USAGE_LOG.md, report/) in PR verifier (#14)
+    
+    Co-authored-by: Manish Devraj <1912851+manishdevraj@users.noreply.github.com>
+
+ scripts/agent_team_reviewer.py | 30 ++++++++++++++++++++++++------
+ tests/test_pr_reviewer.py      | 23 +++++++++++++++++++++++
+ 2 files changed, 47 insertions(+), 6 deletions(-)

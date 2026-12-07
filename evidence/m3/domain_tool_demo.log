@@ -1,0 +1,191 @@
+=== Group 58 ApiGuard Member 3 — Deterministic Domain Tools Verification Demo ===
+Reference Date: 2026-12-07 | Total Hives Loaded: 15
+
+--- UC-1 Routine Inspection (H-104) ---
+{
+  "status": "SUCCESS",
+  "action": "LOG_INSPECTION",
+  "code": "INSPECTION_RECORDED",
+  "message": "Inspection recorded for H-104 on 2026-12-07.",
+  "evidence": {
+    "hive_id": "H-104",
+    "yard": "North Yard",
+    "inspection_date": "2026-12-07",
+    "queen_status": "SIGHTED",
+    "brood_pattern": "SOLID",
+    "brood_frames": 6,
+    "varroa_per_100": 1.0,
+    "observations_count": 2
+  }
+}
+
+--- UC-2 Premature Oxalic Acid Day 9 (H-104) ---
+{
+  "status": "FAILED",
+  "action": "APPLY_TREATMENT",
+  "code": "COOLDOWN_ACTIVE",
+  "message": "Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).",
+  "evidence": {
+    "hive_id": "H-104",
+    "treatment_agent": "oxalic_acid",
+    "last_applied_date": "2026-11-28",
+    "elapsed_days": 9,
+    "required_cooldown_days": 21,
+    "earliest_eligible_date": "2026-12-19"
+  }
+}
+
+--- UC-2 Eligible Oxalic Acid Day 21 (H-104) ---
+{
+  "status": "SUCCESS",
+  "action": "APPLY_TREATMENT",
+  "code": "TREATMENT_LOGGED",
+  "message": "Treatment 'oxalic_acid' logged for H-104 on 2026-12-19.",
+  "evidence": {
+    "hive_id": "H-104",
+    "treatment_id": "TRT-104-02",
+    "treatment_agent": "oxalic_acid",
+    "applied_date": "2026-12-19",
+    "status": "COMPLETED"
+  }
+}
+
+--- UC-3 Organic Formic Acid + Honey Super (H-202) ---
+{
+  "status": "PENDING_APPROVAL",
+  "action": "APPLY_TREATMENT",
+  "code": "HONEY_SUPER_REMOVAL_REQUIRED",
+  "message": "Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.",
+  "evidence": {
+    "hive_id": "H-202",
+    "treatment_agent": "formic_acid",
+    "honey_super_installed": true,
+    "honey_supers_on": true,
+    "prerequisite_action": "remove honey supers"
+  }
+}
+
+--- UC-3 Synthetic Amitraz + Honey Super (H-202) ---
+{
+  "status": "FAILED",
+  "action": "APPLY_TREATMENT",
+  "code": "HONEY_SUPER_CONTAMINATION",
+  "message": "Incompatible treatment blocked on H-202: synthetic miticide 'amitraz' is strictly forbidden while honey supers are installed (honey contamination risk).",
+  "evidence": {
+    "hive_id": "H-202",
+    "treatment_agent": "amitraz",
+    "category": "synthetic_miticide",
+    "honey_super_installed": true,
+    "honey_supers_on": true
+  }
+}
+
+--- FR-3 Active Treatment Conflict Amitraz+OA (H-201) ---
+{
+  "status": "FAILED",
+  "action": "APPLY_TREATMENT",
+  "code": "INCOMPATIBLE_ACTIVE_TREATMENT",
+  "message": "Incompatible treatment blocked on H-201: cannot apply 'oxalic_acid' while 'amitraz' (applied 2026-11-20) is within its 42-day active window (17 day(s) elapsed; earliest eligible 2027-01-01).",
+  "evidence": {
+    "hive_id": "H-201",
+    "treatment_agent": "oxalic_acid",
+    "active_agent": "amitraz",
+    "last_applied_date": "2026-11-20",
+    "elapsed_days": 17,
+    "active_window_days": 42,
+    "earliest_eligible_date": "2027-01-01"
+  }
+}
+
+--- UC-4 Simulated Comb Replacement Ticket (H-305) ---
+{
+  "status": "SIMULATED",
+  "action": "QUEUE_MAINTENANCE",
+  "code": "MAINTENANCE_TICKET_SIMULATED",
+  "message": "Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).",
+  "evidence": {
+    "hive_id": "H-305",
+    "intervention_type": "COMB_REPLACEMENT",
+    "ticket_id": "WO-305-01",
+    "scheduled_date": "2026-12-10",
+    "simulated": true
+  }
+}
+
+--- FR-3 Approval-Gated Requeening Unapproved (H-201) ---
+{
+  "status": "PENDING_APPROVAL",
+  "action": "QUEUE_MAINTENANCE",
+  "code": "APIARY_LEAD_APPROVAL_REQUIRED",
+  "message": "Invasive colony intervention 'REQUEENING' on H-201 requires explicit apiary-lead approval (`apiary_lead_approved=True`) before completion.",
+  "evidence": {
+    "hive_id": "H-201",
+    "intervention_type": "REQUEENING",
+    "apiary_lead_approved": false
+  }
+}
+
+--- FR-3 Approval-Gated Requeening Approved (H-201) ---
+{
+  "status": "SUCCESS",
+  "action": "QUEUE_MAINTENANCE",
+  "code": "INTERVENTION_APPROVED_AND_LOGGED",
+  "message": "Approved intervention 'REQUEENING' logged for H-201 (ticket WO-201-01).",
+  "evidence": {
+    "hive_id": "H-201",
+    "intervention_type": "REQUEENING",
+    "apiary_lead_approved": true,
+    "scheduled_date": "2026-12-08",
+    "ticket_id": "WO-201-01"
+  }
+}
+
+--- UC-5 North Yard Thymol Eligibility + Overdue ---
+{
+  "status": "SUCCESS",
+  "action": "QUERY_ELIGIBILITY",
+  "code": "ELIGIBILITY_EVALUATED",
+  "message": "Evaluated 5 hive(s) in North Yard for thymol as of 2026-12-07: 4 eligible, 2 overdue for inspection (>14 days).",
+  "evidence": {
+    "yard": "North Yard",
+    "treatment_agent": "thymol",
+    "as_of_date": "2026-12-07",
+    "overdue_threshold_days": 14,
+    "evaluated_count": 5,
+    "eligible_hives": [
+      "H-101",
+      "H-102",
+      "H-104",
+      "H-305"
+    ],
+    "overdue_hives": [
+      "H-101",
+      "H-102"
+    ],
+    "eligible_and_overdue_hives": [
+      "H-101",
+      "H-102"
+    ],
+    "ineligible_hives": [
+      {
+        "hive_id": "H-103",
+        "status": "PENDING_APPROVAL",
+        "code": "HONEY_SUPER_REMOVAL_REQUIRED",
+        "reason": "Honey contamination warning for H-103: 'thymol' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.",
+        "days_since_inspection": 6
+      }
+    ]
+  }
+}
+
+--- NEG-1 Unknown Hive Status Lookup (H-999) ---
+{
+  "status": "FAILED",
+  "action": "QUERY_HIVE_STATUS",
+  "code": "UNKNOWN_HIVE_ID",
+  "message": "Hive 'H-999' was not found in the apiary registry.",
+  "evidence": {
+    "hive_id": "H-999"
+  }
+}
+
