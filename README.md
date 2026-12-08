@@ -8,7 +8,7 @@
 A context-aware conversational coordinator for beekeepers and apiary inspectors.
 
 - **Phase I Core Scope:** Track hive identity, inspection observations (queen status, brood pattern, varroa mite count, honey-super status), and treatment intervals; automatically flag **incompatible** or **premature** colony interventions; persist multi-turn dialogue and apiary state in JSON; and explicitly distinguish `SUCCESS`, `SIMULATED`, `FAILED`, and `PENDING_APPROVAL` tool outcomes.
-- **Stack:** Python 3.11+, Flask, JSON (`data/state.json`, `data/seed_apiary_hives.json`), Pydantic v2, OpenAI-compatible SDK (`openai`).
+- **Stack:** Python 3.11+, Flask (`src/api/`), thread-safe JSON persistence (`data/state.json`, `data/hives.json`, `data/treatments.json`, `data/rules.json`), Pydantic v2, OpenAI-compatible SDK (`openai`), `pytest`.
 - **Phase II Planned Extensions:** Voice notes ingestion, retrieval of approved apiculture husbandry guidance (RAG), and seasonal colony-health analytics.
 
 See [docs/requirements.md](docs/requirements.md) for the full Group 58 functional requirements, intervention safety rules, and evaluation scenarios.
@@ -20,11 +20,19 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 
-# Run automated test suite (5 core scenarios + multi-turn context + negative recovery)
+# Run full automated test suite (139 tests across M1 Dialogue, M2 NLU, M3 Domain, M4 API/Scenarios, and CI Verifier)
 LLM_MODE=mock pytest -v
 
-# Start Flask backend & web UI
-flask --app src.app.api run --port 5000 --debug
+# Run reproducible 7x5 scenario evaluation benchmark (mock mode, writes evidence/m4/eval_mock.{json,md})
+LLM_MODE=mock python -m src.api.evaluator --repeats 5 --output-dir evidence/m4 --write-transcripts
+
+# Run live LLM benchmark against Ollama / BITS Prayogshala / Colab T4 (writes evidence/m4/eval_live.{json,md})
+LLM_MODE=live LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_API_KEY=ollama \
+  LLM_MODEL_ID=qwen2.5:7b-instruct-q4_K_M \
+  python -m src.api.evaluator --repeats 5 --output-dir evidence/m4
+
+# Start Flask backend & interactive Chat/State Dashboard UI
+flask --app src.api.app:app run --host 127.0.0.1 --port 5050
 ```
 
 ## 3. Contributing & Pre-PR Checklist (Manual or AI-Assisted)
