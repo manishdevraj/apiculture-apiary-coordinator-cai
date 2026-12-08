@@ -1,0 +1,28 @@
+# Member 1 Verification Evidence (feat/m1-dialogue)
+# Command: LLM_MODE=mock pytest -v tests/test_dialogue.py && ruff check src/dialogue/ tests/test_dialogue.py
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /opt/pyenv/versions/3.12.16/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/antigravity/manishdevraj/apiculture-apiary-coordinator-cai
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/test_dialogue.py::test_state_schema_validates_fields_slots_and_tool_status PASSED [  7%]
+tests/test_dialogue.py::test_session_manager_reads_state_json_path_from_env PASSED [ 15%]
+tests/test_dialogue.py::test_session_lifecycle_and_sibling_key_preservation PASSED [ 23%]
+tests/test_dialogue.py::test_multiturn_slot_retention_preserves_falsy_and_cross_module_slots PASSED [ 30%]
+tests/test_dialogue.py::test_context_switch_clears_stale_slots_and_preserves_history PASSED [ 38%]
+tests/test_dialogue.py::test_hive_clarification_and_followup_resolution PASSED [ 46%]
+tests/test_dialogue.py::test_required_slots_and_clarification_state_validation_prevent_corruption PASSED [ 53%]
+tests/test_dialogue.py::test_last_tool_execution_accepts_four_valid_statuses_and_rejects_invalid[SUCCESS] PASSED [ 61%]
+tests/test_dialogue.py::test_last_tool_execution_accepts_four_valid_statuses_and_rejects_invalid[SIMULATED] PASSED [ 69%]
+tests/test_dialogue.py::test_last_tool_execution_accepts_four_valid_statuses_and_rejects_invalid[FAILED] PASSED [ 76%]
+tests/test_dialogue.py::test_last_tool_execution_accepts_four_valid_statuses_and_rejects_invalid[PENDING_APPROVAL] PASSED [ 84%]
+tests/test_dialogue.py::test_corrupt_or_invalid_store_raises_clear_errors PASSED [ 92%]
+tests/test_dialogue.py::test_thread_safe_concurrent_turn_writes PASSED   [100%]
+
+============================== 13 passed in 0.57s ==============================
+
+=== Ruff Lint Check ===
+All checks passed!

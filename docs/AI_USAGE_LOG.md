@@ -82,7 +82,19 @@ To uphold BITS Pilani academic integrity and D5 transparency requirements, AI as
 
 ---
 
-## 5. Logs for Remaining Group 58 Members *(To Be Completed on Respective Feature Branches)*
+## 5. Member 1 (`feat/m1-dialogue`) — Dialogue State Schema, Hardening & Test Suite Log
 
-- **Member 1 (`feat/m1-dialogue` — `src/dialogue/`, `tests/test_dialogue.py`):** *[Append staggered workflow prompts, generated files, and verification logs]*
+**Branch / PRs:** `feat/m1-dialogue` (initial implementation merged in PR #18 `287ad40`; hardening & test suite follow-up PR)  
+**Owned & Generated Files:** `src/dialogue/__init__.py`, `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py`, `tests/test_dialogue.py`  
+**Evidence Logs:** `evidence/m1/dialogue_tests.log`, `evidence/m1/git_history_m1.log`
+
+| Step | Date (UTC) | Prompt / Workflow Summary | Scoped Files Created or Modified | Verification & Commit Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| **Step 1 (Initial Implementation)** | 2026-12-05 | Implement `DialogueState`, `TurnRecord`, and `DialogueSessionManager` (`get_or_create_session`, `save_session`, `record_turn`, `update_slots`, `switch_context`, `request_hive_clarification`, `set_last_tool_execution`) preserving non-`sessions` keys in `data/state.json`. | `src/dialogue/__init__.py`, `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py` | Merged in PR #18 (`287ad40`); `verify-member-pr` `PASS`. |
+| **Step 2 (Hardening, Thread Safety & Unit Tests)** | 2026-12-07 | Enable `validate_assignment=True` and strict 4-status validation on `DialogueState.last_tool_execution`; align cross-module slots (`yard`, `active_yard`, `apiary_lead_approved`, `brood_frames`, `notes`); read `STATE_JSON_PATH` from `.env`; add `threading.RLock`, atomic `NamedTemporaryFile` + `os.fsync` + `os.replace`, read-only `get_session()`, and `delete_session()`; fix all `ruff` warnings and add 13 unit tests in `tests/test_dialogue.py`. | `src/dialogue/__init__.py`, `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py`, `tests/test_dialogue.py`, `evidence/m1/*` | `LLM_MODE=mock pytest -v tests/test_dialogue.py` (**13 passed**); full repo suite **139 passed**; `ruff check src/ tests/ scripts/` (**0 errors**); log: `evidence/m1/dialogue_tests.log`. |
+
+### Human Review & Modifications Performed by Member 1
+- Verified `validate_assignment=True` prevents invalid `missing_slots` or non-standard `last_tool_execution.status` values from corrupting `data/state.json`.
+- Verified `DialogueSessionManager` preserves sibling `apiaries`/`hives` keys in shared JSON state files and survives 20 concurrent turn writes across 8 threads with zero lost updates.
+
 
