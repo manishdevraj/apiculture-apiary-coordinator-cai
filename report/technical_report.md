@@ -35,30 +35,32 @@ flowchart LR
 | Member | Branch / Merged PRs | Module & Key Deliverables | Verification |
 | :--- | :--- | :--- | :--- |
 | **Member 1** | `feat/m1-dialogue` (PR #18 `287ad40`, PR #23 `c790b35`) | `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py`, `src/dialogue/__init__.py`: Pydantic v2 `DialogueState` (`validate_assignment=True`, strict 4-status `last_tool_execution` validation, cross-module slot retention including `yard` and `apiary_lead_approved`) and thread-safe atomic `DialogueSessionManager` reading `STATE_JSON_PATH` and preserving sibling `state.json` keys. | 13/13 tests in `tests/test_dialogue.py`; `evidence/m1/dialogue_tests.log` |
-| **Member 2** | `feat/m2-nlu` (PR #12 `461a198`, PR #13 `1f1234f`, PR #15 `6042e6c`) | `src/nlu/__init__.py`, `preprocessor.py`, `llm_client.py`, `extractor.py`, `generator.py`: Frozen contracts (`ToolResult`, `TelemetryRecord`, etc.), alias/date normalization & prompt-injection guard, provider-agnostic `LLMClient` (`mock`/`live`, HTTP 400 `response_format` fallback, secret redaction), multi-action context-aware extractor with JSON repair, and grounded generator with anti-hallucination verification. | 80/80 tests in `tests/test_nlu.py`; `evidence/m2/step1..step4.log` |
+| **Member 2** | `feat/m2-nlu` (PR #12 `461a198`, PR #13 `1f1234f`, PR #15 `6042e6c`, PR #24 `e4c6d07`) | `src/nlu/__init__.py`, `preprocessor.py`, `llm_client.py`, `extractor.py`, `generator.py`: Frozen contracts (`ToolResult`, `TelemetryRecord`, etc.), alias/date normalization & prompt-injection guard, provider-agnostic `LLMClient` (`mock`/`live`, HTTP 400 `response_format` fallback, secret redaction), multi-action context-aware extractor with JSON repair and live 7B slot hardening, and grounded generator with anti-hallucination verification. | 83/83 tests in `tests/test_nlu.py`; `evidence/m2/step1..step4.log` |
 | **Member 3** | `feat/m3-domain` (PR #21 `ca53819`) | `src/domain/store.py`, `src/domain/rules_engine.py`, `src/domain/__init__.py`, `data/hives.json` (15 synthetic hives across North/South/East Yards), `data/treatments.json`, `data/rules.json`: Thread-safe atomic `DomainStore` (`threading.RLock` + `os.replace`) and deterministic `RulesEngine` enforcing 21/28/30/42-day cooldowns, honey-super contamination (`FAILED`) vs. removal (`PENDING_APPROVAL`), active-window conflicts, baseline checks, approval-gated `REQUEENING`/`COLONY_SPLIT`/`BROOD_DESTRUCTION`, `SIMULATED` maintenance tickets, and yard eligibility. | 19/19 tests in `tests/test_domain.py`; `evidence/m3/domain_tests.log`, `domain_tool_demo.log`, `m3_walkthrough_notes.md` |
-| **Member 4** | `feat/m4-api-eval` (PR #19 `38f58e3`, PR #20 `7d336dc`, PR #22 `8cd928a`) | `src/api/app.py`, `routes.py`, `orchestrator.py`, `evaluator.py`, `templates/index.html`, `tests/test_scenarios.py`: Flask REST API (`/`, `/health`, `/chat`, `/state/<id>`, `/api/*`), multi-action `ApiaryOrchestrator` wired to M1+M2+M3, XSS-safe Chat & JSON State Inspector UI, 7×5 evaluation runner (`--write-transcripts`), and Playwright UI screenshots. | 16/16 API scenario tests; 35/35 benchmark runs; `evidence/m4/` (eval report, 7 transcripts, 4 UI screenshots) |
+| **Member 4** | `feat/m4-api-eval` (PR #19 `38f58e3`, PR #20 `7d336dc`, PR #22 `8cd928a`, PR #25 `2873655`) | `src/api/app.py`, `routes.py`, `orchestrator.py`, `evaluator.py`, `templates/index.html`, `tests/test_scenarios.py`: Flask REST API (`/`, `/health`, `/chat`, `/state/<id>`, `/api/*`), multi-action `ApiaryOrchestrator` wired to M1+M2+M3, XSS-safe Chat & JSON State Inspector UI, 7×5 evaluation runner (`--write-transcripts`), and Playwright UI screenshots. | 16/16 API scenario tests; 35/35 mock & 30/35 live benchmark runs; `evidence/m4/` (eval reports, 7 transcripts, 4 UI screenshots) |
 
 ---
 
 ## 3. Evaluation Results & Evidence
 
 ### 3.1 Automated Test Suite Summary (`LLM_MODE=mock pytest -v`)
-- **Total Tests Passing:** **139 / 139 (100%)** across all modules (`13` Dialogue + `80` NLU + `19` Domain + `16` API Scenarios + `11` Automated PR Verifier).
+- **Total Tests Passing:** **142 / 142 (100%)** across all modules (`13` Dialogue + `83` NLU + `19` Domain + `16` API Scenarios + `11` Automated PR Verifier).
 - **Static Analysis (`ruff check src/ tests/ scripts/`):** **0 errors / 0 warnings** repo-wide.
 
-### 3.2 End-to-End 7×5 Evaluation Benchmark (`evidence/m4/eval_mock.md`)
-Executed via `LLM_MODE=mock python -m src.api.evaluator --repeats 5 --output-dir evidence/m4 --write-transcripts` against **Member 3's real `src.domain.RulesEngine`** and **Member 1's `DialogueSessionManager`** over freshly isolated JSON datasets per run (35 scenario runs, 45 turns):
+### 3.2 End-to-End 7×5 Evaluation Benchmark (`eval_mock.md` & `eval_live.md`)
+Executed via `python -m src.api.evaluator --repeats 5 --output-dir evidence/m4` against **Member 3's real `src.domain.RulesEngine`** and **Member 1's `DialogueSessionManager`** over freshly isolated JSON datasets per run (7 scenarios × 5 repeats = **35 scenario runs**, **45 evaluated turns**). Live mode ran on **Google Colab (Tesla T4 GPU)** via Ollama (`http://localhost:11434/v1`) serving **`qwen2.5:7b-instruct-q4_K_M`** (`Q4_K_M`, `temperature=0.1`, Python 3.13.16):
 
-| Metric | Mock Mode Result | Numerator / Denominator | Calculation Method |
-| :--- | ---: | :---: | :--- |
-| **Task Completion Rate** | **100.0%** | 35 / 35 | `completed_scenario_runs / total_scenario_runs * 100` |
-| **Rule/Constraint Accuracy** | **100.0%** | 45 / 45 | `turns_with_expected_rule_verdict_and_code / total_evaluated_turns * 100` |
-| **Multi-Turn Retention Rate** | **100.0%** | 5 / 5 | `retained_followup_slot_checks / total_multiturn_retention_checks * 100` |
-| **Tool-Status Grounding Accuracy** | **100.0%** | 40 / 40 | `turns_matching_tool_status_tag_without_false_completion / total_tool_turns * 100` |
-| **End-to-End Latency (`p50` / `p95`)** | **11.62 ms / 21.39 ms** | 45 turns | Wall-clock Flask `/chat` + M1 + M2 + M3 round-trip |
+| Metric | Mock Mode (`eval_mock.md`) | Live Mode (`qwen2.5:7b-instruct-q4_K_M`) | Calculation Method |
+| :--- | ---: | ---: | :--- |
+| **Task Completion Rate** | **100.0%** (35 / 35) | **85.71%** (30 / 35) | `completed_scenario_runs / total_scenario_runs * 100` |
+| **Rule/Constraint Accuracy** | **100.0%** (45 / 45) | **100.0%** (45 / 45) | `turns_with_expected_rule_verdict_and_code / total_evaluated_turns * 100` |
+| **Multi-Turn Retention Rate** | **100.0%** (5 / 5) | **100.0%** (5 / 5) | `retained_followup_slot_checks / total_multiturn_retention_checks * 100` |
+| **Tool-Status Grounding Accuracy** | **100.0%** (40 / 40) | **100.0%** (40 / 40) | `turns_matching_tool_status_tag_without_false_completion / total_tool_turns * 100` |
+| **Response Latency (`p50` / `p95` / `max`)** | **11.62 ms / 21.39 ms** | **5,667.41 ms / 8,303.77 ms / 8,751.98 ms** | Wall-clock Flask `/chat` + M1 + M2 + M3 round-trip (45 turns; live mean `5,583.91 ms`, min `2,705.42 ms`) |
 
-> **Live LLM Benchmark (`eval_live.{json,md}`):** Reproducible via `LLM_MODE=live LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_API_KEY=ollama LLM_MODEL_ID=qwen2.5:7b-instruct-q4_K_M python -m src.api.evaluator --repeats 5 --output-dir evidence/m4` on BITS Prayogshala or Google Colab T4.
+**Live Per-Scenario Breakdown (`qwen2.5:7b-instruct-q4_K_M`, 35 runs):** `UC-1` **5/5**, `UC-2` **5/5**, `UC-3` **5/5**, `UC-4` **1/5**, `UC-5` **5/5**, `NEG-1` **5/5**, `NEG-2` **4/5**.
+
+**Live-Mode Error Analysis:** Across all 35 live runs, deterministic rule enforcement (45/45), multi-turn slot retention (5/5), and tool-status grounding (40/40) remained 100%, with zero safety violations or false completions. The 5 task-completion misses stemmed solely from compact-7B extraction variance: in 4/5 `UC-4` runs, the model emitted a redundant leading `QUERY_HIVE_STATUS` action ahead of `QUEUE_MAINTENANCE` (though the simulated maintenance ticket still executed with `H-305` retained), and in 1/5 `NEG-2` runs, the model placed the descriptive phrase `"WEAK HIVE"` into `hive_id` while still properly triggering clarification on unspecified `"acid"`.
 
 ### 3.3 Visual & Transcript Evidence
 - **Live Flask Web UI Screenshots (`evidence/m4/screenshots/`):**
