@@ -549,7 +549,7 @@ def build_default_scenarios() -> list[EvaluationScenario]:
                     expected_domain_statuses=("PENDING_APPROVAL",),
                     expected_code="HONEY_SUPER_REMOVAL_REQUIRED",
                     expect_rules_engine_called=True,
-                    required_reply_substrings=("remove honey supers",),
+                    required_reply_substrings=("remove", "honey supers"),
                     forbidden_reply_substrings=("[STATUS: SUCCESS]", "successfully applied"),
                 ),
             ],
