@@ -374,6 +374,35 @@ def _build_action_slots(
     return slots
 
 
+_CANONICAL_TREATMENT_AGENTS: frozenset[str] = frozenset(
+    {"oxalic_acid", "formic_acid", "thymol", "amitraz", "fluvalinate", "coumaphos"}
+)
+_QUEEN_STATUS_ALIASES: dict[str, str] = {
+    "sighted": "SIGHTED",
+    "spotted": "SIGHTED",
+    "seen": "SIGHTED",
+    "present": "SIGHTED",
+    "queen_right": "SIGHTED",
+    "queenright": "SIGHTED",
+    "missing": "MISSING",
+    "absent": "MISSING",
+    "not_sighted": "MISSING",
+    "not_seen": "MISSING",
+    "queenless": "MISSING",
+    "none": "MISSING",
+    "virgin": "VIRGIN",
+}
+_BROOD_PATTERN_VALUES: frozenset[str] = frozenset({"SOLID", "MODERATE", "SPOTTY", "NONE"})
+
+
+def _normalize_treatment_agent_value(raw: Any) -> str | None:
+    """Return canonical treatment_agent if valid, else None (rejects generic 'acid')."""
+    if not isinstance(raw, str):
+        return None
+    normalized = re.sub(r"[\s\-]+", "_", raw.strip().lower())
+    return normalized if normalized in _CANONICAL_TREATMENT_AGENTS else None
+
+
 def _finalize_result(
     actions: list[ExtractedAction],
     *,
@@ -383,30 +412,98 @@ def _finalize_result(
     llm_missing_slots: list[str] | None = None,
     llm_clarification_reason: str | None = None,
 ) -> ExtractionResult:
-    """Apply dialogue_state carryover, validate missing slots, and set ambiguity flags."""
+    """Apply dialogue_state carryover, normalize/backfill slots, and set ambiguity flags."""
     hive_id, yard = _resolve_context_slots(preprocessed, dialogue_state)
+    fallback_inspection_slots = _extract_inspection_slots(preprocessed.normalized_text)
+    fallback_maint_action = _extract_maintenance_action(preprocessed.normalized_text)
 
     enriched_actions: list[ExtractedAction] = []
     for action in actions:
         intent = action.intent.strip().upper()
         if intent not in VALID_INTENTS:
             continue
-        merged_slots = {k: v for k, v in action.slots.items() if v is not None}
+        merged_slots = {k: v for k, v in action.slots.items() if v is not None and v != ""}
         if "hive_id" not in merged_slots and hive_id:
             merged_slots["hive_id"] = hive_id
         if "yard" not in merged_slots and yard:
             merged_slots["yard"] = yard
-        if (
-            intent in ("APPLY_TREATMENT", "QUERY_ELIGIBILITY")
-            and "treatment_agent" not in merged_slots
-            and preprocessed.canonical_agents
-        ):
-            merged_slots["treatment_agent"] = preprocessed.canonical_agents[0]
+
+        if intent in ("APPLY_TREATMENT", "QUERY_ELIGIBILITY"):
+            raw_agent = merged_slots.get("treatment_agent")
+            canonical_agent = _normalize_treatment_agent_value(raw_agent)
+            if canonical_agent:
+                merged_slots["treatment_agent"] = canonical_agent
+            elif preprocessed.canonical_agents:
+                merged_slots["treatment_agent"] = preprocessed.canonical_agents[0]
+            else:
+                merged_slots.pop("treatment_agent", None)
+            if "treatment_date" not in merged_slots and preprocessed.resolved_dates:
+                merged_slots["treatment_date"] = preprocessed.resolved_dates[0]
+
+        elif intent == "LOG_INSPECTION":
+            for key, val in fallback_inspection_slots.items():
+                if key not in merged_slots:
+                    merged_slots[key] = val
+            if "inspection_date" not in merged_slots and preprocessed.resolved_dates:
+                merged_slots["inspection_date"] = preprocessed.resolved_dates[0]
+            if isinstance(merged_slots.get("queen_status"), str):
+                qs_key = re.sub(r"[\s\-]+", "_", merged_slots["queen_status"].strip().lower())
+                if qs_key in _QUEEN_STATUS_ALIASES:
+                    merged_slots["queen_status"] = _QUEEN_STATUS_ALIASES[qs_key]
+            if isinstance(merged_slots.get("brood_pattern"), str):
+                bp_upper = merged_slots["brood_pattern"].strip().upper()
+                if bp_upper in _BROOD_PATTERN_VALUES:
+                    merged_slots["brood_pattern"] = bp_upper
+            if "varroa_mite_count" in merged_slots and not isinstance(
+                merged_slots["varroa_mite_count"], (int, float)
+            ):
+                try:
+                    merged_slots["varroa_mite_count"] = float(
+                        str(merged_slots["varroa_mite_count"]).strip()
+                    )
+                except ValueError:
+                    merged_slots.pop("varroa_mite_count", None)
+
+        elif intent == "QUEUE_MAINTENANCE":
+            if "maintenance_action" not in merged_slots:
+                raw_interv = merged_slots.get("intervention_type")
+                if isinstance(raw_interv, str) and raw_interv.strip():
+                    merged_slots["maintenance_action"] = re.sub(
+                        r"[\s\-]+", "_", raw_interv.strip().lower()
+                    )
+                elif fallback_maint_action:
+                    merged_slots["maintenance_action"] = fallback_maint_action
+            if "apiary_lead_approved" not in merged_slots and re.search(
+                r"\b(?:apiary[- ]lead\s+approved|lead\s+approved)\b",
+                preprocessed.normalized_text,
+                flags=re.IGNORECASE,
+            ):
+                merged_slots["apiary_lead_approved"] = True
+
         enriched_actions.append(ExtractedAction(intent=intent, slots=merged_slots))
 
-    missing_slots: list[str] = list(llm_missing_slots or [])
+    raw_llm_missing = list(llm_missing_slots or [])
+    missing_slots: list[str] = []
+    for slot_name in raw_llm_missing:
+        if (
+            enriched_actions
+            and slot_name != "hive_id"
+            and all(bool(a.slots.get(slot_name)) for a in enriched_actions)
+        ):
+            continue
+        if (
+            enriched_actions
+            and slot_name == "hive_id"
+            and len(preprocessed.detected_hive_ids) <= 1
+            and all(bool(a.slots.get("hive_id")) for a in enriched_actions)
+        ):
+            continue
+        if slot_name not in missing_slots:
+            missing_slots.append(slot_name)
+
+    resolved_all_llm_missing = bool(raw_llm_missing) and not missing_slots
     reasons: list[str] = []
-    if llm_clarification_reason:
+    if llm_clarification_reason and not resolved_all_llm_missing:
         reasons.append(llm_clarification_reason)
 
     def _add_missing(slot_name: str, reason: str) -> None:
@@ -460,8 +557,9 @@ def _finalize_result(
     if not enriched_actions:
         _add_missing("intent", "Could not determine a supported apiary intent from the utterance.")
 
+    effective_llm_ambiguity = llm_ambiguity_flag and not resolved_all_llm_missing
     ambiguity_flag = bool(
-        llm_ambiguity_flag
+        effective_llm_ambiguity
         or missing_slots
         or len(preprocessed.detected_hive_ids) > 1
         or (not enriched_actions)
