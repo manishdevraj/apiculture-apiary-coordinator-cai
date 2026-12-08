@@ -1371,3 +1371,94 @@ def test_nlu_10_invalid_status_rejected() -> None:
                 "evidence": {},
             }
         )
+
+
+def test_live_inspection_backfill_and_synonym_normalization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Live 7B outputs omitting inspection slots or returning 'SPOTTED'/'2' are normalized."""
+    from src.nlu import IntentSlotExtractor, LLMClient
+
+    monkeypatch.setenv("LLM_MODE", "mock")
+
+    # Case A: LLM omits observation slots entirely (seen in UC-1 / NEG-1 live runs).
+    omitted_json = (
+        '{"actions": [{"intent": "LOG_INSPECTION", '
+        '"slots": {"hive_id": "H-104", "inspection_date": "2026-12-07"}}], '
+        '"ambiguity_flag": false, "missing_slots": [], "clarification_reason": null}'
+    )
+    extractor = IntentSlotExtractor(
+        LLMClient(load_dotenv_file=False, mock_responder=lambda _s, _u, _j: omitted_json)
+    )
+    res_a, _ = extractor.extract(
+        preprocess_input(
+            "Log routine inspection for hive 104 on 2026-12-07: "
+            "queen spotted, solid brood, varroa mite count 1.0."
+        )
+    )
+    assert res_a.ambiguity_flag is False
+    assert res_a.actions[0].slots["queen_status"] == "SIGHTED"
+    assert res_a.actions[0].slots["brood_pattern"] == "SOLID"
+    assert res_a.actions[0].slots["varroa_mite_count"] == 1.0
+
+    # Case B: LLM returns queen_status='SPOTTED' and varroa_mite_count='2' as string.
+    synonym_json = (
+        '{"actions": [{"intent": "LOG_INSPECTION", '
+        '"slots": {"hive_id": "H-104", "queen_status": "SPOTTED", '
+        '"brood_pattern": "solid", "varroa_mite_count": "2"}}], '
+        '"ambiguity_flag": false, "missing_slots": [], "clarification_reason": null}'
+    )
+    extractor_b = IntentSlotExtractor(
+        LLMClient(load_dotenv_file=False, mock_responder=lambda _s, _u, _j: synonym_json)
+    )
+    res_b, _ = extractor_b.extract(
+        preprocess_input("Log inspection for H-104: queen spotted, solid brood, 2 mites.")
+    )
+    assert res_b.actions[0].slots["queen_status"] == "SIGHTED"
+    assert res_b.actions[0].slots["brood_pattern"] == "SOLID"
+    assert res_b.actions[0].slots["varroa_mite_count"] == 2.0
+
+
+def test_live_maintenance_action_backfill(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Live 7B omitting maintenance_action on 'Queue a comb replacement' is backfilled."""
+    from src.nlu import IntentSlotExtractor, LLMClient
+
+    monkeypatch.setenv("LLM_MODE", "mock")
+    sparse_json = (
+        '{"actions": [{"intent": "QUEUE_MAINTENANCE", "slots": {}}], '
+        '"ambiguity_flag": true, "missing_slots": ["maintenance_action"], '
+        '"clarification_reason": "Missing maintenance_action."}'
+    )
+    extractor = IntentSlotExtractor(
+        LLMClient(load_dotenv_file=False, mock_responder=lambda _s, _u, _j: sparse_json)
+    )
+    res, _ = extractor.extract(
+        preprocess_input("Queue a comb replacement"),
+        dialogue_state={"active_hive_id": "H-305"},
+    )
+    assert res.ambiguity_flag is False
+    assert res.missing_slots == []
+    assert res.actions[0].slots["hive_id"] == "H-305"
+    assert res.actions[0].slots["maintenance_action"] == "comb_replacement"
+
+
+def test_live_generic_acid_rejected_as_missing_agent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Live 7B returning treatment_agent='ACID' must still require treatment_agent clarification."""
+    from src.nlu import IntentSlotExtractor, LLMClient
+
+    monkeypatch.setenv("LLM_MODE", "mock")
+    generic_acid_json = (
+        '{"actions": [{"intent": "APPLY_TREATMENT", '
+        '"slots": {"yard": "South Yard", "treatment_agent": "ACID"}}], '
+        '"ambiguity_flag": true, "missing_slots": ["hive_id"], '
+        '"clarification_reason": "Which hive?"}'
+    )
+    extractor = IntentSlotExtractor(
+        LLMClient(load_dotenv_file=False, mock_responder=lambda _s, _u, _j: generic_acid_json)
+    )
+    res, _ = extractor.extract(preprocess_input("Treat the weak hive in South Yard with acid"))
+    assert res.ambiguity_flag is True
+    assert "hive_id" in res.missing_slots
+    assert "treatment_agent" in res.missing_slots
+    assert "treatment_agent" not in res.actions[0].slots
+
