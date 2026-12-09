@@ -11,12 +11,10 @@
 
 | Role | Name | Registration No. | Owned Module & Feature Branch |
 | :--- | :--- | :--- | :--- |
-| **Member 1** | `[Member 1 Name]` *(Coordinator — verify against `CONTRIBUTIONS.md`)* | `[REG_NO_1]` | Dialogue State & Session Persistence (`src/dialogue/`, `feat/m1-dialogue`) |
-| **Member 2** | Manish Devraj | `[REG_NO_2]` | NLU Pipeline, LLM Client & Grounded NLG (`src/nlu/`, `feat/m2-nlu`) |
-| **Member 3** | `[Member 3 Name]` | `[REG_NO_3]` | Apiculture Domain Store & Deterministic Rules Engine (`src/domain/`, `data/`, `feat/m3-domain`) |
-| **Member 4** | Muskan Sharma | `[REG_NO_4]` | Flask API, Orchestrator, Chat UI & Evaluation Harness (`src/api/`, `tests/`, `feat/m4-api-eval`) |
-
-*(Note: Fill in `[REG_NO_1..4]` and confirm Member 1 / Member 3 names to match `CONTRIBUTIONS.md` and GitHub commit authors before final LMS PDF upload.)*
+| **Member 1** | KAUSTUBH TRIPATHI | `2025aa05492` | Dialogue State & Session Persistence (`src/dialogue/`, `feat/m1-dialogue`) |
+| **Member 2 (Coordinator)** | Manish Chhangan Devraj | `2025ab05241` | NLU Pipeline, LLM Client & Grounded NLG (`src/nlu/`, `feat/m2-nlu`) |
+| **Member 3** | Manish Chhangan Devraj | `2025ab05241` | Apiculture Domain Store & Deterministic Rules Engine (`src/domain/`, `data/`, `feat/m3-domain`) |
+| **Member 4** | MUSKAN SHARMA | `2025aa05662` | Flask API, Orchestrator, Chat UI & Evaluation Harness (`src/api/`, `tests/`, `feat/m4-api-eval`) |
 
 ---
 
@@ -251,10 +249,10 @@ Complete, unedited transcripts for all 7 scenarios are stored in `evidence/m4/tr
 
 | Member | Registration No. | Technical Contribution | Video Timestamp | Demonstrated Component | Repository Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Member 1** (`[Name]`) | `[REG_NO_1]` | Dialogue state schema & atomic JSON session manager (`src/dialogue/`) | `[01:30–05:30]` | `pytest tests/test_dialogue.py` (13/13), `state.json` slot retention | `feat/m1-dialogue` (PR #18 `287ad40`, PR #23 `c790b35`), `evidence/m1/` |
-| **Member 2** (Manish Devraj) | `[REG_NO_2]` | NLU preprocessor, OpenAI-compatible `LLMClient`, multi-action extractor & grounded generator (`src/nlu/`) | `[05:30–09:30]` | `pytest tests/test_nlu.py` (83/83), JSON repair & status grounding | `feat/m2-nlu` (PR #12 `461a198`, PR #15 `6042e6c`, PR #24 `e4c6d07`), `evidence/m2/` |
-| **Member 3** (`[Name]`) | `[REG_NO_3]` | Synthetic apiary store (`data/*.json`) & deterministic safety `RulesEngine` (`src/domain/`) | `[09:30–13:30]` | `pytest tests/test_domain.py` (19/19), cooldown/honey-super/approval demos | `feat/m3-domain` (PR #21 `ca53819`), `evidence/m3/` |
-| **Member 4** (Muskan Sharma) | `[REG_NO_4]` | Flask REST API, `ApiaryOrchestrator`, XSS-safe Chat UI & 7×5 evaluation harness (`src/api/`, `tests/`) | `[13:30–17:30]` | Live Flask UI flows, `142/142` pytest, Mock & Live 7×5 benchmarks | `feat/m4-api-eval` (PR #19 `38f58e3`, PR #22 `8cd928a`, PR #25 `2873655`), `evidence/m4/` |
+| **Member 1** (KAUSTUBH TRIPATHI) | `2025aa05492` | Dialogue state schema & atomic JSON session manager (`src/dialogue/`) | `[01:30–05:30]` | `pytest tests/test_dialogue.py` (13/13), `state.json` slot retention | `feat/m1-dialogue` (PR #18 `287ad40`, PR #23 `c790b35`), `evidence/m1/` |
+| **Member 2** (Manish Chhangan Devraj) | `2025ab05241` | NLU preprocessor, OpenAI-compatible `LLMClient`, multi-action extractor & grounded generator (`src/nlu/`) | `[05:30–09:30]` | `pytest tests/test_nlu.py` (83/83), JSON repair & status grounding | `feat/m2-nlu` (PR #12 `461a198`, PR #13 `1f1234f`, PR #15 `6042e6c`, PR #24 `e4c6d07`), `evidence/m2/` |
+| **Member 3** (Manish Chhangan Devraj) | `2025ab05241` | Synthetic apiary store (`data/*.json`) & deterministic safety `RulesEngine` (`src/domain/`) | `[09:30–13:30]` | `pytest tests/test_domain.py` (19/19), cooldown/honey-super/approval demos | `feat/m3-domain` (PR #21 `ca53819`), `evidence/m3/` |
+| **Member 4** (MUSKAN SHARMA) | `2025aa05662` | Flask REST API, `ApiaryOrchestrator`, XSS-safe Chat UI & 7×5 evaluation harness (`src/api/`, `tests/`) | `[13:30–17:30]` | Live Flask UI flows, `142/142` pytest, Mock & Live 7×5 benchmarks | `feat/m4-api-eval` (PR #19 `38f58e3`, PR #20 `7d336dc`, PR #22 `8cd928a`, PR #25 `2873655`), `evidence/m4/` |
 
 ### 10.2 AI-Assistance Disclosure (Academic Integrity)
 All AI-assisted coding (Antigravity Planner–Worker–Verifier `/run-workflow` runs and automated GitHub Actions PR review via `scripts/agent_team_reviewer.py`) is transparently logged prompt-by-prompt in [`docs/AI_USAGE_LOG.md`](../docs/AI_USAGE_LOG.md). All safety rules, cooldown arithmetic, prompt-injection guards, and status-grounding gates are deterministic Python code manually reviewed, tested, and verified by CI (`verify-member-pr: PASS`) with zero secrets or PII.
@@ -264,10 +262,10 @@ All AI-assisted coding (Antigravity Planner–Worker–Verifier `/run-workflow` 
 
 | Member | Registration No. | Owned Source Files / Tasks | Commit IDs / Evidence | Signature / Date |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | `[REG_NO_1]` | `src/dialogue/{__init__,state_schema,session_manager}.py`, `tests/test_dialogue.py` | `287ad40`, `c790b35`, `evidence/m1/` | `[Signature / Date]` |
-| **2** | `[REG_NO_2]` | `src/nlu/{__init__,preprocessor,llm_client,extractor,generator}.py`, `tests/test_nlu.py` | `461a198`, `6042e6c`, `e4c6d07`, `evidence/m2/` | `[Signature / Date]` |
-| **3** | `[REG_NO_3]` | `src/domain/{__init__,store,rules_engine}.py`, `data/*.json`, `tests/test_domain.py` | `ca53819`, `evidence/m3/` | `[Signature / Date]` |
-| **4** | `[REG_NO_4]` | `src/api/*`, `tests/test_scenarios.py`, `evidence/m4/` | `38f58e3`, `8cd928a`, `2873655`, `evidence/m4/` | `[Signature / Date]` |
+| **1 — KAUSTUBH TRIPATHI** | `2025aa05492` | `src/dialogue/{__init__,state_schema,session_manager}.py`, `tests/test_dialogue.py` | `287ad40`, `c790b35`, `evidence/m1/` | `[Signature / Date]` |
+| **2 — Manish Chhangan Devraj** | `2025ab05241` | `src/nlu/{__init__,preprocessor,llm_client,extractor,generator}.py`, `tests/test_nlu.py` | `461a198`, `1f1234f`, `6042e6c`, `e4c6d07`, `evidence/m2/` | `[Signature / Date]` |
+| **3 — Manish Chhangan Devraj** | `2025ab05241` | `src/domain/{__init__,store,rules_engine}.py`, `data/*.json`, `tests/test_domain.py` | `ca53819`, `evidence/m3/` | `[Signature / Date]` |
+| **4 — MUSKAN SHARMA** | `2025aa05662` | `src/api/*`, `tests/test_scenarios.py`, `evidence/m4/` | `38f58e3`, `7d336dc`, `8cd928a`, `2873655`, `evidence/m4/` | `[Signature / Date]` |
 
 ---
 
