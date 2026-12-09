@@ -99,16 +99,26 @@ Because ApiGuard operates in a safety-critical agricultural domain, accuracy can
 
 ---
 
-## 5. Design Choices and Trade-Offs (D2)
+## 5. Technical Design Choices, Trade-Offs & Reproducibility (D2)
 
-| Architectural Decision | Chosen Approach | Alternatives Considered | Justification & Trade-Off |
+### Table 1: Architecture & Technology Decision Matrix
+
+| Subsystem | Chosen Design | Alternatives Evaluated | Justification & Engineering Trade-Off |
 | :--- | :--- | :--- | :--- |
-| **Web Framework** | **Flask 3.1.0** | FastAPI, Streamlit | Matches Group 58 baseline stack; lightweight WSGI routing for both REST API and custom HTML/JS state inspector without Streamlit rerun state quirks. |
-| **Persistence Layer** | **Atomic JSON (`RLock` + `NamedTemporaryFile` + `os.fsync` + `os.replace`)** | SQLite, plain `json.dump` | Satisfies JSON persistence requirement with crash-safe durability, zero external DB setup, human-inspectable `state.json`, and sibling-key preservation. Trade-off: single-process concurrency (mitigated by `RLock`). |
-| **Safety Policy Enforcement** | **Deterministic Python `RulesEngine` + externalized `data/rules.json`** | Prompt-only LLM guardrails | LLMs are stochastic and unreliable for calendar arithmetic (`datetime.date` cooldowns) and chemical matrices. Deterministic Python guarantees **100% Rule Accuracy (45/45)** even with compact 7B models. |
-| **LLM Integration & Model** | **OpenAI-compatible SDK (`openai==1.59.3`) with `mock` + live Ollama `qwen2.5:7b-instruct-q4_K_M` (`Q4_K_M`, `T=0.1`)** | Vendor-locked cloud SDKs | Provider-agnostic `.env` switching enables zero-cost deterministic CI (`LLM_MODE=mock`) and reproducible local GPU inference (`LLM_MODE=live`) with zero hardcoded keys. Trade-off: 7B quantized models exhibit minor extraction variance, mitigated by M2's deterministic backfill/normalization layer (`PR #24`). |
-| **Data Validation** | **Pydantic v2 (`frozen=True` / `extra="forbid"`)** | Plain Python `dict`s | Eliminates silent slot-name typos and prevents downstream mutation of `ToolResult` envelopes. |
-| **Hallucination Prevention** | **Dual-layer grounding gate (`generator.py` + `orchestrator.py`)** | Prompt instructions alone | Programmatically rejects false-completion language whenever `status != "SUCCESS"`, achieving **100.0% Tool-Status Grounding (40/40)** in live evaluation. |
+| **Application & API** | **Python 3.11+ + Flask 3.1.0 + Vanilla JS/HTML UI (`src/api/`)** | Django, FastAPI, hosted no-code chatbot builders | Matches Appendix A guidance for Group 58; exposes transparent JSON state inspection and custom status badges without external SaaS lock-in. |
+| **State & Domain Persistence** | **Atomic JSON stores (`data/state.json`, `hives.json`, `treatments.json`, `rules.json`) with `RLock` + `os.fsync` + `os.replace`** | PostgreSQL, MongoDB, SQLite, plain `json.dump` | Zero background database service required on BITS Prayogshala or Colab; temp-file atomic replacement prevents write corruption while keeping diffs human-readable. Trade-off: single-node concurrency. |
+| **NLU & Extraction** | **Hybrid regex/dictionary canonicalizer + OpenAI-compatible 7B LLM + `_parse_json_with_repair` + live slot backfill** | Pure regex rules; unconstrained LLM chat | Canonicalizing domain aliases (`OA`, `MAQS`, `H-104`) before inference reduces 7B extraction variance, while `_parse_json_with_repair` and `_finalize_result` handle markdown-fenced outputs and synonym normalization (`PR #24`). |
+| **Safety & Domain Validation** | **Pre-LLM injection filter + Deterministic Python `RulesEngine` + Post-LLM `_verify_grounding` + Pydantic v2 frozen contracts** | Prompt-only safety instructions; plain Python `dict`s | LLMs can miscalculate date intervals or soften refusals; deterministic date math, frozen `ToolResult` envelopes, and post-generation status checks guarantee **100% Rule Accuracy (45/45)** and **100% Tool-Status Grounding (40/40)** with zero false `SUCCESS` claims. |
+
+### Table 2: Reproducibility & Inference Configuration Specification
+
+| Parameter | Phase I Configuration | Notes for Evaluation & Replication |
+| :--- | :--- | :--- |
+| **Inference Modes** | `LLM_MODE=mock` (CI/deterministic) & `LLM_MODE=live` (lab/local) | Configured via `.env` without modifying application source code. |
+| **Live Model Identifier** | `qwen2.5:7b-instruct-q4_K_M` | Served via OpenAI-compatible endpoint (`LLM_BASE_URL`, e.g., Ollama `http://localhost:11434/v1` on Google Colab Tesla T4 / BITS Prayogshala). |
+| **Quantization & Decoding** | 4-bit `Q4_K_M`; `LLM_TEMPERATURE=0.1` (extraction); `LLM_TIMEOUT_SEC=30` | Low temperature stabilizes structured JSON slot extraction; automatic HTTP 400 fallback if `response_format` is unsupported. |
+| **Core Python Dependencies** | `flask==3.1.0`, `openai==1.59.3`, `python-dotenv==1.0.1`, `pydantic==2.10.4`, `pydantic-settings==2.7.1`, `httpx==0.28.1`, `pytest==8.3.4` | Exact pinned versions recorded in `requirements.txt`. |
+| **Evaluation Workload** | 7 scenarios (`UC-1`–`UC-5`, `NEG-1`, `NEG-2`) × `N=5` repeated runs (**35 runs, 45 turns**; batch size `1`) | Executed via `python -m src.api.evaluator --repeats 5`; logs Task Completion, Rule Accuracy, Multi-Turn Retention, Status Grounding, and `p50`/`p95` latency. |
 
 ---
 
