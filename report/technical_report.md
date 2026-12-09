@@ -11,12 +11,10 @@
 
 | Role | Name | Registration No. | Owned Module & Feature Branch |
 | :--- | :--- | :--- | :--- |
-| **Member 1** | `[Member 1 Name]` *(Coordinator — verify against `CONTRIBUTIONS.md`)* | `[REG_NO_1]` | Dialogue State & Session Persistence (`src/dialogue/`, `feat/m1-dialogue`) |
-| **Member 2** | Manish Devraj | `[REG_NO_2]` | NLU Pipeline, LLM Client & Grounded NLG (`src/nlu/`, `feat/m2-nlu`) |
-| **Member 3** | `[Member 3 Name]` | `[REG_NO_3]` | Apiculture Domain Store & Deterministic Rules Engine (`src/domain/`, `data/`, `feat/m3-domain`) |
-| **Member 4** | Muskan Sharma | `[REG_NO_4]` | Flask API, Orchestrator, Chat UI & Evaluation Harness (`src/api/`, `tests/`, `feat/m4-api-eval`) |
-
-*(Note: Fill in `[REG_NO_1..4]` and confirm Member 1 / Member 3 names to match `CONTRIBUTIONS.md` and GitHub commit authors before final LMS PDF upload.)*
+| **Member 1** | KAUSTUBH TRIPATHI | `2025aa05492` | Dialogue State & Session Persistence (`src/dialogue/`, `feat/m1-dialogue`) |
+| **Member 2 (Coordinator)** | Manish Chhangan Devraj | `2025ab05241` | NLU Pipeline, LLM Client & Grounded NLG (`src/nlu/`, `feat/m2-nlu`) |
+| **Member 3** | Manish Chhangan Devraj | `2025ab05241` | Apiculture Domain Store & Deterministic Rules Engine (`src/domain/`, `data/`, `feat/m3-domain`) |
+| **Member 4** | MUSKAN SHARMA | `2025aa05662` | Flask API, Orchestrator, Chat UI & Evaluation Harness (`src/api/`, `tests/`, `feat/m4-api-eval`) |
 
 ---
 
@@ -101,16 +99,26 @@ Because ApiGuard operates in a safety-critical agricultural domain, accuracy can
 
 ---
 
-## 5. Design Choices and Trade-Offs (D2)
+## 5. Technical Design Choices, Trade-Offs & Reproducibility (D2)
 
-| Architectural Decision | Chosen Approach | Alternatives Considered | Justification & Trade-Off |
+### Table 1: Architecture & Technology Decision Matrix
+
+| Subsystem | Chosen Design | Alternatives Evaluated | Justification & Engineering Trade-Off |
 | :--- | :--- | :--- | :--- |
-| **Web Framework** | **Flask 3.1.0** | FastAPI, Streamlit | Matches Group 58 baseline stack; lightweight WSGI routing for both REST API and custom HTML/JS state inspector without Streamlit rerun state quirks. |
-| **Persistence Layer** | **Atomic JSON (`RLock` + `NamedTemporaryFile` + `os.fsync` + `os.replace`)** | SQLite, plain `json.dump` | Satisfies JSON persistence requirement with crash-safe durability, zero external DB setup, human-inspectable `state.json`, and sibling-key preservation. Trade-off: single-process concurrency (mitigated by `RLock`). |
-| **Safety Policy Enforcement** | **Deterministic Python `RulesEngine` + externalized `data/rules.json`** | Prompt-only LLM guardrails | LLMs are stochastic and unreliable for calendar arithmetic (`datetime.date` cooldowns) and chemical matrices. Deterministic Python guarantees **100% Rule Accuracy (45/45)** even with compact 7B models. |
-| **LLM Integration & Model** | **OpenAI-compatible SDK (`openai==1.59.3`) with `mock` + live Ollama `qwen2.5:7b-instruct-q4_K_M` (`Q4_K_M`, `T=0.1`)** | Vendor-locked cloud SDKs | Provider-agnostic `.env` switching enables zero-cost deterministic CI (`LLM_MODE=mock`) and reproducible local GPU inference (`LLM_MODE=live`) with zero hardcoded keys. Trade-off: 7B quantized models exhibit minor extraction variance, mitigated by M2's deterministic backfill/normalization layer (`PR #24`). |
-| **Data Validation** | **Pydantic v2 (`frozen=True` / `extra="forbid"`)** | Plain Python `dict`s | Eliminates silent slot-name typos and prevents downstream mutation of `ToolResult` envelopes. |
-| **Hallucination Prevention** | **Dual-layer grounding gate (`generator.py` + `orchestrator.py`)** | Prompt instructions alone | Programmatically rejects false-completion language whenever `status != "SUCCESS"`, achieving **100.0% Tool-Status Grounding (40/40)** in live evaluation. |
+| **Application & API** | **Python 3.11+ + Flask 3.1.0 + Vanilla JS/HTML UI (`src/api/`)** | Django, FastAPI, hosted no-code chatbot builders | Matches Appendix A guidance for Group 58; exposes transparent JSON state inspection and custom status badges without external SaaS lock-in. |
+| **State & Domain Persistence** | **Atomic JSON stores (`data/state.json`, `hives.json`, `treatments.json`, `rules.json`) with `RLock` + `os.fsync` + `os.replace`** | PostgreSQL, MongoDB, SQLite, plain `json.dump` | Zero background database service required on BITS Prayogshala or Colab; temp-file atomic replacement prevents write corruption while keeping diffs human-readable. Trade-off: single-node concurrency. |
+| **NLU & Extraction** | **Hybrid regex/dictionary canonicalizer + OpenAI-compatible 7B LLM + `_parse_json_with_repair` + live slot backfill** | Pure regex rules; unconstrained LLM chat | Canonicalizing domain aliases (`OA`, `MAQS`, `H-104`) before inference reduces 7B extraction variance, while `_parse_json_with_repair` and `_finalize_result` handle markdown-fenced outputs and synonym normalization (`PR #24`). |
+| **Safety & Domain Validation** | **Pre-LLM injection filter + Deterministic Python `RulesEngine` + Post-LLM `_verify_grounding` + Pydantic v2 frozen contracts** | Prompt-only safety instructions; plain Python `dict`s | LLMs can miscalculate date intervals or soften refusals; deterministic date math, frozen `ToolResult` envelopes, and post-generation status checks guarantee **100% Rule Accuracy (45/45)** and **100% Tool-Status Grounding (40/40)** with zero false `SUCCESS` claims. |
+
+### Table 2: Reproducibility & Inference Configuration Specification
+
+| Parameter | Phase I Configuration | Notes for Evaluation & Replication |
+| :--- | :--- | :--- |
+| **Inference Modes** | `LLM_MODE=mock` (CI/deterministic) & `LLM_MODE=live` (lab/local) | Configured via `.env` without modifying application source code. |
+| **Live Model Identifier** | `qwen2.5:7b-instruct-q4_K_M` | Served via OpenAI-compatible endpoint (`LLM_BASE_URL`, e.g., Ollama `http://localhost:11434/v1` on Google Colab Tesla T4 / BITS Prayogshala). |
+| **Quantization & Decoding** | 4-bit `Q4_K_M`; `LLM_TEMPERATURE=0.1` (extraction); `LLM_TIMEOUT_SEC=30` | Low temperature stabilizes structured JSON slot extraction; automatic HTTP 400 fallback if `response_format` is unsupported. |
+| **Core Python Dependencies** | `flask==3.1.0`, `openai==1.59.3`, `python-dotenv==1.0.1`, `pydantic==2.10.4`, `pydantic-settings==2.7.1`, `httpx==0.28.1`, `pytest==8.3.4` | Exact pinned versions recorded in `requirements.txt`. |
+| **Evaluation Workload** | 7 scenarios (`UC-1`–`UC-5`, `NEG-1`, `NEG-2`) × `N=5` repeated runs (**35 runs, 45 turns**; batch size `1`) | Executed via `python -m src.api.evaluator --repeats 5`; logs Task Completion, Rule Accuracy, Multi-Turn Retention, Status Grounding, and `p50`/`p95` latency. |
 
 ---
 
@@ -251,10 +259,10 @@ Complete, unedited transcripts for all 7 scenarios are stored in `evidence/m4/tr
 
 | Member | Registration No. | Technical Contribution | Video Timestamp | Demonstrated Component | Repository Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Member 1** (`[Name]`) | `[REG_NO_1]` | Dialogue state schema & atomic JSON session manager (`src/dialogue/`) | `[01:30–05:30]` | `pytest tests/test_dialogue.py` (13/13), `state.json` slot retention | `feat/m1-dialogue` (PR #18 `287ad40`, PR #23 `c790b35`), `evidence/m1/` |
-| **Member 2** (Manish Devraj) | `[REG_NO_2]` | NLU preprocessor, OpenAI-compatible `LLMClient`, multi-action extractor & grounded generator (`src/nlu/`) | `[05:30–09:30]` | `pytest tests/test_nlu.py` (83/83), JSON repair & status grounding | `feat/m2-nlu` (PR #12 `461a198`, PR #15 `6042e6c`, PR #24 `e4c6d07`), `evidence/m2/` |
-| **Member 3** (`[Name]`) | `[REG_NO_3]` | Synthetic apiary store (`data/*.json`) & deterministic safety `RulesEngine` (`src/domain/`) | `[09:30–13:30]` | `pytest tests/test_domain.py` (19/19), cooldown/honey-super/approval demos | `feat/m3-domain` (PR #21 `ca53819`), `evidence/m3/` |
-| **Member 4** (Muskan Sharma) | `[REG_NO_4]` | Flask REST API, `ApiaryOrchestrator`, XSS-safe Chat UI & 7×5 evaluation harness (`src/api/`, `tests/`) | `[13:30–17:30]` | Live Flask UI flows, `142/142` pytest, Mock & Live 7×5 benchmarks | `feat/m4-api-eval` (PR #19 `38f58e3`, PR #22 `8cd928a`, PR #25 `2873655`), `evidence/m4/` |
+| **Member 1** (KAUSTUBH TRIPATHI) | `2025aa05492` | Dialogue state schema & atomic JSON session manager (`src/dialogue/`) | `[01:30–05:30]` | `pytest tests/test_dialogue.py` (13/13), `state.json` slot retention | `feat/m1-dialogue` (PR #18 `287ad40`, PR #23 `c790b35`), `evidence/m1/` |
+| **Member 2** (Manish Chhangan Devraj) | `2025ab05241` | NLU preprocessor, OpenAI-compatible `LLMClient`, multi-action extractor & grounded generator (`src/nlu/`) | `[05:30–09:30]` | `pytest tests/test_nlu.py` (83/83), JSON repair & status grounding | `feat/m2-nlu` (PR #12 `461a198`, PR #13 `1f1234f`, PR #15 `6042e6c`, PR #24 `e4c6d07`), `evidence/m2/` |
+| **Member 3** (Manish Chhangan Devraj) | `2025ab05241` | Synthetic apiary store (`data/*.json`) & deterministic safety `RulesEngine` (`src/domain/`) | `[09:30–13:30]` | `pytest tests/test_domain.py` (19/19), cooldown/honey-super/approval demos | `feat/m3-domain` (PR #21 `ca53819`), `evidence/m3/` |
+| **Member 4** (MUSKAN SHARMA) | `2025aa05662` | Flask REST API, `ApiaryOrchestrator`, XSS-safe Chat UI & 7×5 evaluation harness (`src/api/`, `tests/`) | `[13:30–17:30]` | Live Flask UI flows, `142/142` pytest, Mock & Live 7×5 benchmarks | `feat/m4-api-eval` (PR #19 `38f58e3`, PR #20 `7d336dc`, PR #22 `8cd928a`, PR #25 `2873655`), `evidence/m4/` |
 
 ### 10.2 AI-Assistance Disclosure (Academic Integrity)
 All AI-assisted coding (Antigravity Planner–Worker–Verifier `/run-workflow` runs and automated GitHub Actions PR review via `scripts/agent_team_reviewer.py`) is transparently logged prompt-by-prompt in [`docs/AI_USAGE_LOG.md`](../docs/AI_USAGE_LOG.md). All safety rules, cooldown arithmetic, prompt-injection guards, and status-grounding gates are deterministic Python code manually reviewed, tested, and verified by CI (`verify-member-pr: PASS`) with zero secrets or PII.
@@ -264,10 +272,10 @@ All AI-assisted coding (Antigravity Planner–Worker–Verifier `/run-workflow` 
 
 | Member | Registration No. | Owned Source Files / Tasks | Commit IDs / Evidence | Signature / Date |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | `[REG_NO_1]` | `src/dialogue/{__init__,state_schema,session_manager}.py`, `tests/test_dialogue.py` | `287ad40`, `c790b35`, `evidence/m1/` | `[Signature / Date]` |
-| **2** | `[REG_NO_2]` | `src/nlu/{__init__,preprocessor,llm_client,extractor,generator}.py`, `tests/test_nlu.py` | `461a198`, `6042e6c`, `e4c6d07`, `evidence/m2/` | `[Signature / Date]` |
-| **3** | `[REG_NO_3]` | `src/domain/{__init__,store,rules_engine}.py`, `data/*.json`, `tests/test_domain.py` | `ca53819`, `evidence/m3/` | `[Signature / Date]` |
-| **4** | `[REG_NO_4]` | `src/api/*`, `tests/test_scenarios.py`, `evidence/m4/` | `38f58e3`, `8cd928a`, `2873655`, `evidence/m4/` | `[Signature / Date]` |
+| **1 — KAUSTUBH TRIPATHI** | `2025aa05492` | `src/dialogue/{__init__,state_schema,session_manager}.py`, `tests/test_dialogue.py` | `287ad40`, `c790b35`, `evidence/m1/` | `[Signature / Date]` |
+| **2 — Manish Chhangan Devraj** | `2025ab05241` | `src/nlu/{__init__,preprocessor,llm_client,extractor,generator}.py`, `tests/test_nlu.py` | `461a198`, `1f1234f`, `6042e6c`, `e4c6d07`, `evidence/m2/` | `[Signature / Date]` |
+| **3 — Manish Chhangan Devraj** | `2025ab05241` | `src/domain/{__init__,store,rules_engine}.py`, `data/*.json`, `tests/test_domain.py` | `ca53819`, `evidence/m3/` | `[Signature / Date]` |
+| **4 — MUSKAN SHARMA** | `2025aa05662` | `src/api/*`, `tests/test_scenarios.py`, `evidence/m4/` | `38f58e3`, `7d336dc`, `8cd928a`, `2873655`, `evidence/m4/` | `[Signature / Date]` |
 
 ---
 
