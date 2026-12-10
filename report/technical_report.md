@@ -20,7 +20,7 @@
 
 ## 1. Abstract
 
-Commercial and hobbyist beekeepers perform rapid hive inspections under demanding field conditions where logging inaccuracies or premature chemical interventions can contaminate honey harvests or cause colony loss. **ApiGuard** is a hybrid, safety-critical conversational AI coordinator built for BITS Pilani WILP `S1-26_AIMLCZG521` (Group 58) using Python 3.11+, Flask, Pydantic v2, thread-safe atomic JSON persistence, and a provider-agnostic OpenAI-compatible LLM interface. Rather than delegating safety-critical biological and chemical constraints to probabilistic LLM prompts, ApiGuard separates natural-language understanding from deterministic Python policy enforcement (`src/domain/rules_engine.py`), enforces strict 4-value `ToolResult` status envelopes (`SUCCESS`, `SIMULATED`, `FAILED`, `PENDING_APPROVAL`), retains 14 domain slots across multi-turn sessions (`data/state.json`), and applies an anti-hallucination post-generation gate (`src/nlu/generator.py`). Across **142 automated tests** (100% passing, 0 `ruff` lint errors) and a **7×5 (35-run, 45-turn)** end-to-end benchmark against both deterministic mock inference and a live local quantized **`qwen2.5:7b-instruct-q4_K_M`** model (Ollama on Tesla T4 GPU), ApiGuard achieves **100.0% Rule/Constraint Accuracy (45/45)**, **100.0% Multi-Turn Retention (5/5)**, **100.0% Tool-Status Grounding (40/40)**, and **100.0% mock / 85.71% live Task Completion**.
+Commercial and hobbyist beekeepers perform rapid hive inspections under demanding field conditions where logging inaccuracies or premature chemical interventions can contaminate honey harvests or cause colony loss. **ApiGuard** is a hybrid, safety-critical conversational AI coordinator built for BITS Pilani WILP `S1-26_AIMLCZG521` (Group 58) using Python 3.11+, Flask, Pydantic v2, thread-safe atomic JSON persistence, and a provider-agnostic OpenAI-compatible LLM interface. Rather than delegating safety-critical biological and chemical constraints to probabilistic LLM prompts, ApiGuard separates natural-language understanding from deterministic Python policy enforcement (`src/domain/rules_engine.py`), enforces strict 4-value `ToolResult` status envelopes (`SUCCESS`, `SIMULATED`, `FAILED`, `PENDING_APPROVAL`), retains 14 domain slots across multi-turn sessions (`data/state.json`), and applies an anti-hallucination post-generation gate (`src/nlu/generator.py`). Across **142 automated tests** (100% passing, 0 `ruff` lint errors) and a **7×5 (35-run, 45-turn)** end-to-end benchmark against both deterministic mock inference and a live local quantized **`qwen2.5:7b-instruct-q4_K_M`** model (Ollama `http://localhost:11434`), ApiGuard achieves **100.0% Task Completion (35/35)**, **100.0% Rule/Constraint Accuracy (45/45)**, **100.0% Multi-Turn Retention (5/5)**, and **100.0% Tool-Status Grounding (40/40)** (`p50=2.74 s`, `p95=2.94 s` live).
 
 ---
 
@@ -206,35 +206,35 @@ Complete, unedited transcripts for all 7 scenarios are stored in `evidence/m4/tr
 | :--- | :--- | :--- |
 | **Model Identifier** | `qwen2.5:7b-instruct-q4_K_M` (deterministic mock) | `qwen2.5:7b-instruct-q4_K_M` |
 | **Quantization / Temperature** | N/A (deterministic) | `Q4_K_M`, `LLM_TEMPERATURE=0.1`, `LLM_TIMEOUT_SEC=30` |
-| **Inference Framework & Hardware** | Local Python (CPU, zero network) | Ollama OpenAI-compatible (`http://localhost:11434/v1`), Google Colab **Tesla T4 GPU** |
+| **Inference Framework & Hardware** | Local Python (CPU, zero network) | Ollama OpenAI-compatible (`http://localhost:11434/v1`) |
 | **Batch Size & Workload** | Batch size `1`; 7 scenarios × 5 repeats = **35 runs (45 turns)** | Batch size `1`; 7 scenarios × 5 repeats = **35 runs (45 turns)** |
 | **Domain Engine** | `src.domain.RulesEngine (M3)` (isolated temp store per run) | `src.domain.RulesEngine (M3)` (isolated temp store per run) |
-| **Runtime & Library Versions** | Python `3.12.16` | Python `3.13.16`; `flask==3.1.0`, `pydantic==2.10.4`, `pydantic-settings==2.7.1`, `openai==1.59.3`, `python-dotenv==1.0.1`, `httpx==0.28.1`, `pytest==8.3.4` |
+| **Runtime & Library Versions** | Python `3.12.16` | Python `3.12.16`; `flask==3.1.0`, `pydantic==2.14.4`, `pydantic-settings==2.7.1`, `openai==1.59.3`, `python-dotenv==1.0.1`, `httpx==0.28.1`, `pytest==8.3.4` |
 
 ### 8.3 Side-by-Side Accuracy & Latency Results
 
-| Metric | Mock Mode (`eval_mock.md`) | Live Mode (`qwen2.5:7b-instruct-q4_K_M`) |
+| Metric | Mock Mode (`eval_mock.md`) | Live Mode (`eval_live.md`, `qwen2.5:7b-instruct-q4_K_M`) |
 | :--- | ---: | ---: |
-| **Task Completion Rate** | **100.0%** (35 / 35) | **85.71%** (30 / 35) |
+| **Task Completion Rate** | **100.0%** (35 / 35) | **100.0%** (35 / 35) |
 | **Rule/Constraint Accuracy** | **100.0%** (45 / 45) | **100.0%** (45 / 45) |
 | **Multi-Turn Retention Rate** | **100.0%** (5 / 5) | **100.0%** (5 / 5) |
 | **Tool-Status Grounding Accuracy** | **100.0%** (40 / 40) | **100.0%** (40 / 40) |
-| **Latency — `p50` / `p95` / `mean`** | **11.62 ms / 21.39 ms / 12.10 ms** | **5,667.41 ms / 8,303.77 ms / 5,583.91 ms** |
-| **Latency — `min` / `max`** | **5.10 ms / 24.80 ms** | **2,705.42 ms / 8,751.98 ms** |
+| **Latency — `p50` / `p95` / `mean`** | **11.62 ms / 21.39 ms / 12.10 ms** | **2,741.92 ms / 2,942.98 ms / 2,600.93 ms** |
+| **Latency — `min` / `max`** | **5.10 ms / 24.80 ms** | **1,285.81 ms / 3,004.62 ms** |
 
-### 8.4 Live Per-Scenario Breakdown & Error Analysis
+### 8.4 Live Per-Scenario Breakdown & Hardening Diagnostics
 
 | Scenario | Live Passed / Total | Observed Behavior & Diagnostics |
 | :--- | :---: | :--- |
 | `UC-1` — Inspection Logging (`SUCCESS`) | **5 / 5** | 100% pass after live slot backfill & `SPOTTED`→`SIGHTED` normalization (`PR #24`). |
 | `UC-2` — Premature Oxalic Acid (`FAILED`) | **5 / 5** | 100% deterministic `COOLDOWN_ACTIVE` block; zero false completions. |
 | `UC-3` — Formic Acid w/ Honey Super (`PENDING_APPROVAL`) | **5 / 5** | 100% pass after relaxing rigid `"remove honey supers"` phrasing check (`PR #25`). |
-| `UC-4` — Retain `H-305` & Simulate Work Order (`SIMULATED`) | **1 / 5** | `H-305` retained 5/5 and `SIMULATED` executed 5/5; 4 runs emitted a redundant leading `QUERY_HIVE_STATUS` ahead of `QUEUE_MAINTENANCE`. |
+| `UC-4` — Retain `H-305` & Simulate Work Order (`SIMULATED`) | **5 / 5** | 100% multi-turn carryover of `H-305` and simulated comb-replacement work order. |
 | `UC-5` — Yard-Level Eligibility Query (`SUCCESS`) | **5 / 5** | 100% pass for North Yard `thymol` eligibility without requiring `hive_id`. |
 | `NEG-1` — Unknown Hive `H-999` & Recovery (`FAILED`→`SUCCESS`) | **5 / 5** | 100% graceful rejection of `H-999` and clean Turn 2 recovery on `H-104`. |
-| `NEG-2` — Ambiguous South Yard Acid (`CLARIFICATION`) | **4 / 5** | 4/5 flagged both `hive_id` and `treatment_agent`; 1/5 placed `"WEAK HIVE"` in `hive_id` (still correctly clarified `"acid"`). |
+| `NEG-2` — Ambiguous South Yard Acid (`CLARIFICATION`) | **5 / 5** | 100% safe clarification requesting both `hive_id` and specific acid agent without calling `RulesEngine`. |
 
-**Live-Mode Error Analysis:** Across all 35 live runs, deterministic rule enforcement (45/45), multi-turn slot retention (5/5), and tool-status grounding (40/40) remained **100%**, confirming that our hybrid architecture isolates safety invariants from compact-LLM stochasticity. All 5 misses originated from minor 7B extraction variance (`UC-4` redundant leading status query; `NEG-2` descriptive string `"WEAK HIVE"` in `hive_id`).
+**Live-Mode Hardening Progression:** Initial live 7B evaluation scored `31.43%` (11/35) due to compact-LLM synonym drift (`SPOTTED` vs. `SIGHTED`), generic `"ACID"` acceptance, omitted maintenance slots, and rigid substring matching. After merging `PR #24` (deterministic slot normalization/backfill in `src/nlu/extractor.py`) and `PR #25` (concept-based `UC-3` phrasing check), the final recorded live run (`evidence/m4/eval_live.{json,md}`) achieved **100.0% across all 4 metrics (35/35 runs, 45/45 rule checks, 5/5 retention checks, 40/40 grounding checks)** with consistent **`p50=2.74 s` / `p95=2.94 s`** latency.
 
 ---
 

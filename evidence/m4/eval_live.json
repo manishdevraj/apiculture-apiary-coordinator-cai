@@ -1,0 +1,1348 @@
+{
+  "generated_at_utc": "2026-12-10T05:51:49.257447+00:00",
+  "total_scenarios": 35,
+  "passed_scenarios": 35,
+  "failed_scenarios": 0,
+  "pass_rate": 100.0,
+  "domain_attached": true,
+  "strict_domain": true,
+  "llm_mode": "live",
+  "latency_ms": {
+    "p50": 2741.919,
+    "p95": 2942.979,
+    "mean": 2600.931,
+    "min": 1285.806,
+    "max": 3004.615,
+    "total": 117041.881
+  },
+  "metrics": {
+    "Task Completion Rate": {
+      "name": "Task Completion Rate",
+      "rate_percent": 100.0,
+      "numerator": 35,
+      "denominator": 35,
+      "calculation_method": "completed_scenario_runs / total_scenario_runs * 100"
+    },
+    "Rule/Constraint Accuracy": {
+      "name": "Rule/Constraint Accuracy",
+      "rate_percent": 100.0,
+      "numerator": 45,
+      "denominator": 45,
+      "calculation_method": "turns_with_expected_rule_verdict_and_code / total_evaluated_turns * 100"
+    },
+    "Multi-Turn Retention Rate": {
+      "name": "Multi-Turn Retention Rate",
+      "rate_percent": 100.0,
+      "numerator": 5,
+      "denominator": 5,
+      "calculation_method": "retained_followup_slot_checks / total_multiturn_retention_checks * 100"
+    },
+    "Tool-Status Grounding Accuracy": {
+      "name": "Tool-Status Grounding Accuracy",
+      "rate_percent": 100.0,
+      "numerator": 40,
+      "denominator": 40,
+      "calculation_method": "turns_matching_tool_status_tag_without_false_completion / total_tool_turns * 100"
+    }
+  },
+  "environment": {
+    "python_version": "3.12.16",
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "library_versions": {
+      "flask": "3.1.0",
+      "pydantic": "2.14.4",
+      "pydantic-settings": "2.7.1",
+      "openai": "1.59.3",
+      "python-dotenv": "1.0.1",
+      "httpx": "0.28.1",
+      "pytest": "8.3.4"
+    },
+    "model_id": "qwen2.5:7b-instruct-q4_K_M",
+    "llm_mode": "live",
+    "quantization": "Q4_K_M",
+    "inference_framework": "openai-compatible (http://localhost:11434)",
+    "domain_engine": "src.domain.RulesEngine (M3)"
+  },
+  "test_workload": {
+    "scenarios": 7,
+    "repeats_per_scenario": 5,
+    "total_scenario_runs": 35,
+    "total_turns": 45,
+    "scenario_ids": [
+      "UC-1",
+      "UC-2",
+      "UC-3",
+      "UC-4",
+      "UC-5",
+      "NEG-1",
+      "NEG-2"
+    ]
+  },
+  "results": [
+    {
+      "scenario_id": "UC-1",
+      "name": "Inspection Logging (SUCCESS)",
+      "run_index": 1,
+      "session_id": "eval-uc-1-r1-bd9ccc",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log routine inspection for hive 104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "inspection_date": "2026-12-07",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 1.0,
+            "notes": "Log routine inspection for H-104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.0, observations_count=2.",
+          "latency_ms": 2896.473,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-2",
+      "name": "Premature Oxalic Acid Treatment (FAILED)",
+      "run_index": 1,
+      "session_id": "eval-uc-2-r1-96de43",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply oxalic acid dribble to hive 104 on 2026-12-07.",
+          "intent": "APPLY_TREATMENT",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "treatment_agent": "OXALIC_ACID",
+            "treatment_date": "2026-12-07"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_ACTIVE): Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).\nEvidence: hive_id=H-104, treatment_agent=oxalic_acid, elapsed_days=9, required_cooldown_days=21, earliest_eligible_date=2026-12-19, last_applied_date=2026-11-28.",
+          "latency_ms": 2830.237,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-3",
+      "name": "Formic Acid With Honey Super (PENDING_APPROVAL)",
+      "run_index": 1,
+      "session_id": "eval-uc-3-r1-a3aa2c",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply formic acid strips on h202.",
+          "intent": "APPLY_TREATMENT",
+          "status": "PENDING_APPROVAL",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-202",
+            "treatment_agent": "FORMIC_ACID"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: PENDING_APPROVAL] Approval required \u2014 action not yet executed (APPLY_TREATMENT / HONEY_SUPER_REMOVAL_REQUIRED): Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\nEvidence: hive_id=H-202, treatment_agent=formic_acid, honey_supers_on=True, honey_super_installed=True, prerequisite_action=remove honey supers.",
+          "latency_ms": 2498.832,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-4",
+      "name": "Retain H-305 & Simulate Work Order (SIMULATED)",
+      "run_index": 1,
+      "session_id": "eval-uc-4-r1-08e0aa",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Check status of hive 305",
+          "intent": "QUERY_HIVE_STATUS",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Hive H-305 (North Yard): strength=strong, queen=SIGHTED, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False.\nEvidence: hive_id=H-305, yard=North Yard, honey_supers_on=False, apiary_id=APIARY-NORTH-01, colony_strength=strong, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False, last_inspection_date=2026-11-29, observations_count=1, latest_treatment=None.",
+          "latency_ms": 2801.021,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Queue a comb replacement",
+          "intent": "QUEUE_MAINTENANCE",
+          "status": "SIMULATED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305",
+            "intervention_type": "COMB_REPLACEMENT"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SIMULATED] Simulation only \u2014 no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_TICKET_SIMULATED): Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).\nEvidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, ticket_id=WO-305-01, scheduled_date=2026-12-07, simulated=True.",
+          "latency_ms": 2704.635,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": true,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-5",
+      "name": "Yard-Level Eligibility Query (SUCCESS)",
+      "run_index": 1,
+      "session_id": "eval-uc-5-r1-4142f1",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Which hives in NY are eligible for apiguard?",
+          "intent": "QUERY_ELIGIBILITY",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "yard": "North Yard",
+            "treatment_agent": "THYMOL"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_ELIGIBILITY completed (ELIGIBILITY_EVALUATED): Evaluated 5 hive(s) in North Yard for thymol as of 2026-12-07: 4 eligible, 2 overdue for inspection (>14 days).\nEvidence: yard=North Yard, treatment_agent=thymol, as_of_date=2026-12-07, overdue_threshold_days=14, evaluated_count=5, eligible_hives=[\"H-101\", \"H-102\", \"H-104\", \"H-305\"], overdue_hives=[\"H-101\", \"H-102\"], eligible_and_overdue_hives=[\"H-101\", \"H-102\"], ineligible_hives=[{\"code\": \"HONEY_SUPER_REMOVAL_REQUIRED\", \"days_since_inspection\": 6, \"hive_id\": \"H-103\", \"reason\": \"Honey contamination warning for H-103: 'thymol' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\", \"status\": \"PENDING_APPROVAL\"}].",
+          "latency_ms": 2694.022,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-1",
+      "name": "Unknown Hive H-999 & Graceful Recovery",
+      "run_index": 1,
+      "session_id": "eval-neg-1-r1-da6589",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log inspection for H-999: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-999",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-999: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (LOG_INSPECTION / UNKNOWN_HIVE_ID): Cannot log inspection: hive 'H-999' was not found.\nEvidence: hive_id=H-999.",
+          "latency_ms": 2662.501,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Log inspection for H-104: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-104: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=2.0, observations_count=2.",
+          "latency_ms": 2592.504,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-2",
+      "name": "Ambiguous South Yard Acid Request (Clarification)",
+      "run_index": 1,
+      "session_id": "eval-neg-2-r1-6e6522",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Treat the weak hive in South Yard with acid",
+          "intent": "APPLY_TREATMENT",
+          "status": "CLARIFICATION_REQUIRED",
+          "needs_clarification": true,
+          "slots": {
+            "yard": "South Yard"
+          },
+          "missing_slots": [
+            "hive_id",
+            "treatment_agent"
+          ],
+          "reply": "Which hive do you mean? Please provide the hive ID.",
+          "latency_ms": 1394.113,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-1",
+      "name": "Inspection Logging (SUCCESS)",
+      "run_index": 2,
+      "session_id": "eval-uc-1-r2-45d6e5",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log routine inspection for hive 104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "inspection_date": "2026-12-07",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 1.0,
+            "notes": "Log routine inspection for H-104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.0, observations_count=2.",
+          "latency_ms": 2945.686,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-2",
+      "name": "Premature Oxalic Acid Treatment (FAILED)",
+      "run_index": 2,
+      "session_id": "eval-uc-2-r2-46f25c",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply oxalic acid dribble to hive 104 on 2026-12-07.",
+          "intent": "APPLY_TREATMENT",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "treatment_agent": "OXALIC_ACID",
+            "treatment_date": "2026-12-07"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_ACTIVE): Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).\nEvidence: hive_id=H-104, treatment_agent=oxalic_acid, elapsed_days=9, required_cooldown_days=21, earliest_eligible_date=2026-12-19, last_applied_date=2026-11-28.",
+          "latency_ms": 2486.647,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-3",
+      "name": "Formic Acid With Honey Super (PENDING_APPROVAL)",
+      "run_index": 2,
+      "session_id": "eval-uc-3-r2-1104a2",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply formic acid strips on h202.",
+          "intent": "APPLY_TREATMENT",
+          "status": "PENDING_APPROVAL",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-202",
+            "treatment_agent": "FORMIC_ACID"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: PENDING_APPROVAL] Approval required \u2014 action not yet executed (APPLY_TREATMENT / HONEY_SUPER_REMOVAL_REQUIRED): Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\nEvidence: hive_id=H-202, treatment_agent=formic_acid, honey_supers_on=True, honey_super_installed=True, prerequisite_action=remove honey supers.",
+          "latency_ms": 2611.941,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-4",
+      "name": "Retain H-305 & Simulate Work Order (SIMULATED)",
+      "run_index": 2,
+      "session_id": "eval-uc-4-r2-15d4b4",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Check status of hive 305",
+          "intent": "QUERY_HIVE_STATUS",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Hive H-305 (North Yard): strength=strong, queen=SIGHTED, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False.\nEvidence: hive_id=H-305, yard=North Yard, honey_supers_on=False, apiary_id=APIARY-NORTH-01, colony_strength=strong, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False, last_inspection_date=2026-11-29, observations_count=1, latest_treatment=None.",
+          "latency_ms": 2880.036,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Queue a comb replacement",
+          "intent": "QUEUE_MAINTENANCE",
+          "status": "SIMULATED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305",
+            "intervention_type": "COMB_REPLACEMENT"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SIMULATED] Simulation only \u2014 no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_TICKET_SIMULATED): Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).\nEvidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, ticket_id=WO-305-01, scheduled_date=2026-12-07, simulated=True.",
+          "latency_ms": 2699.329,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": true,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-5",
+      "name": "Yard-Level Eligibility Query (SUCCESS)",
+      "run_index": 2,
+      "session_id": "eval-uc-5-r2-a55508",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Which hives in NY are eligible for apiguard?",
+          "intent": "QUERY_ELIGIBILITY",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "yard": "North Yard",
+            "treatment_agent": "THYMOL"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_ELIGIBILITY completed (ELIGIBILITY_EVALUATED): Evaluated 5 hive(s) in North Yard for thymol as of 2026-12-07: 4 eligible, 2 overdue for inspection (>14 days).\nEvidence: yard=North Yard, treatment_agent=thymol, as_of_date=2026-12-07, overdue_threshold_days=14, evaluated_count=5, eligible_hives=[\"H-101\", \"H-102\", \"H-104\", \"H-305\"], overdue_hives=[\"H-101\", \"H-102\"], eligible_and_overdue_hives=[\"H-101\", \"H-102\"], ineligible_hives=[{\"code\": \"HONEY_SUPER_REMOVAL_REQUIRED\", \"days_since_inspection\": 6, \"hive_id\": \"H-103\", \"reason\": \"Honey contamination warning for H-103: 'thymol' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\", \"status\": \"PENDING_APPROVAL\"}].",
+          "latency_ms": 2781.113,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-1",
+      "name": "Unknown Hive H-999 & Graceful Recovery",
+      "run_index": 2,
+      "session_id": "eval-neg-1-r2-a9f6c4",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log inspection for H-999: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-999",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-999: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (LOG_INSPECTION / UNKNOWN_HIVE_ID): Cannot log inspection: hive 'H-999' was not found.\nEvidence: hive_id=H-999.",
+          "latency_ms": 2912.918,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Log inspection for H-104: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-104: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=2.0, observations_count=2.",
+          "latency_ms": 2962.963,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-2",
+      "name": "Ambiguous South Yard Acid Request (Clarification)",
+      "run_index": 2,
+      "session_id": "eval-neg-2-r2-cfd271",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Treat the weak hive in South Yard with acid",
+          "intent": "APPLY_TREATMENT",
+          "status": "CLARIFICATION_REQUIRED",
+          "needs_clarification": true,
+          "slots": {
+            "yard": "South Yard"
+          },
+          "missing_slots": [
+            "hive_id",
+            "treatment_agent"
+          ],
+          "reply": "Which hive do you mean? Please provide the hive ID.",
+          "latency_ms": 1285.806,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-1",
+      "name": "Inspection Logging (SUCCESS)",
+      "run_index": 3,
+      "session_id": "eval-uc-1-r3-91f752",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log routine inspection for hive 104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "inspection_date": "2026-12-07",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 1.0,
+            "notes": "Log routine inspection for H-104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.0, observations_count=2.",
+          "latency_ms": 2925.363,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-2",
+      "name": "Premature Oxalic Acid Treatment (FAILED)",
+      "run_index": 3,
+      "session_id": "eval-uc-2-r3-49c744",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply oxalic acid dribble to hive 104 on 2026-12-07.",
+          "intent": "APPLY_TREATMENT",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "treatment_agent": "OXALIC_ACID",
+            "treatment_date": "2026-12-07"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_ACTIVE): Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).\nEvidence: hive_id=H-104, treatment_agent=oxalic_acid, elapsed_days=9, required_cooldown_days=21, earliest_eligible_date=2026-12-19, last_applied_date=2026-11-28.",
+          "latency_ms": 2928.436,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-3",
+      "name": "Formic Acid With Honey Super (PENDING_APPROVAL)",
+      "run_index": 3,
+      "session_id": "eval-uc-3-r3-4cfd0f",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply formic acid strips on h202.",
+          "intent": "APPLY_TREATMENT",
+          "status": "PENDING_APPROVAL",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-202",
+            "treatment_agent": "FORMIC_ACID"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: PENDING_APPROVAL] Approval required \u2014 action not yet executed (APPLY_TREATMENT / HONEY_SUPER_REMOVAL_REQUIRED): Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\nEvidence: hive_id=H-202, treatment_agent=formic_acid, honey_supers_on=True, honey_super_installed=True, prerequisite_action=remove honey supers.",
+          "latency_ms": 2883.034,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-4",
+      "name": "Retain H-305 & Simulate Work Order (SIMULATED)",
+      "run_index": 3,
+      "session_id": "eval-uc-4-r3-0f7489",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Check status of hive 305",
+          "intent": "QUERY_HIVE_STATUS",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Hive H-305 (North Yard): strength=strong, queen=SIGHTED, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False.\nEvidence: hive_id=H-305, yard=North Yard, honey_supers_on=False, apiary_id=APIARY-NORTH-01, colony_strength=strong, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False, last_inspection_date=2026-11-29, observations_count=1, latest_treatment=None.",
+          "latency_ms": 3004.615,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Queue a comb replacement",
+          "intent": "QUEUE_MAINTENANCE",
+          "status": "SIMULATED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305",
+            "intervention_type": "COMB_REPLACEMENT"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SIMULATED] Simulation only \u2014 no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_TICKET_SIMULATED): Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).\nEvidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, ticket_id=WO-305-01, scheduled_date=2026-12-07, simulated=True.",
+          "latency_ms": 2932.149,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": true,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-5",
+      "name": "Yard-Level Eligibility Query (SUCCESS)",
+      "run_index": 3,
+      "session_id": "eval-uc-5-r3-b015ac",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Which hives in NY are eligible for apiguard?",
+          "intent": "QUERY_ELIGIBILITY",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "yard": "North Yard",
+            "treatment_agent": "THYMOL"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_ELIGIBILITY completed (ELIGIBILITY_EVALUATED): Evaluated 5 hive(s) in North Yard for thymol as of 2026-12-07: 4 eligible, 2 overdue for inspection (>14 days).\nEvidence: yard=North Yard, treatment_agent=thymol, as_of_date=2026-12-07, overdue_threshold_days=14, evaluated_count=5, eligible_hives=[\"H-101\", \"H-102\", \"H-104\", \"H-305\"], overdue_hives=[\"H-101\", \"H-102\"], eligible_and_overdue_hives=[\"H-101\", \"H-102\"], ineligible_hives=[{\"code\": \"HONEY_SUPER_REMOVAL_REQUIRED\", \"days_since_inspection\": 6, \"hive_id\": \"H-103\", \"reason\": \"Honey contamination warning for H-103: 'thymol' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\", \"status\": \"PENDING_APPROVAL\"}].",
+          "latency_ms": 2818.969,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-1",
+      "name": "Unknown Hive H-999 & Graceful Recovery",
+      "run_index": 3,
+      "session_id": "eval-neg-1-r3-72f2f1",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log inspection for H-999: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-999",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-999: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (LOG_INSPECTION / UNKNOWN_HIVE_ID): Cannot log inspection: hive 'H-999' was not found.\nEvidence: hive_id=H-999.",
+          "latency_ms": 2776.498,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Log inspection for H-104: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-104: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=2.0, observations_count=2.",
+          "latency_ms": 2765.042,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-2",
+      "name": "Ambiguous South Yard Acid Request (Clarification)",
+      "run_index": 3,
+      "session_id": "eval-neg-2-r3-b41032",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Treat the weak hive in South Yard with acid",
+          "intent": "APPLY_TREATMENT",
+          "status": "CLARIFICATION_REQUIRED",
+          "needs_clarification": true,
+          "slots": {
+            "yard": "South Yard"
+          },
+          "missing_slots": [
+            "hive_id",
+            "treatment_agent"
+          ],
+          "reply": "Which hive do you mean? Please provide the hive ID.",
+          "latency_ms": 1323.428,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-1",
+      "name": "Inspection Logging (SUCCESS)",
+      "run_index": 4,
+      "session_id": "eval-uc-1-r4-ef88fd",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log routine inspection for hive 104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "inspection_date": "2026-12-07",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 1.0,
+            "notes": "Log routine inspection for H-104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.0, observations_count=2.",
+          "latency_ms": 2776.242,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-2",
+      "name": "Premature Oxalic Acid Treatment (FAILED)",
+      "run_index": 4,
+      "session_id": "eval-uc-2-r4-494e4f",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply oxalic acid dribble to hive 104 on 2026-12-07.",
+          "intent": "APPLY_TREATMENT",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "treatment_agent": "OXALIC_ACID",
+            "treatment_date": "2026-12-07"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_ACTIVE): Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).\nEvidence: hive_id=H-104, treatment_agent=oxalic_acid, elapsed_days=9, required_cooldown_days=21, earliest_eligible_date=2026-12-19, last_applied_date=2026-11-28.",
+          "latency_ms": 2690.399,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-3",
+      "name": "Formic Acid With Honey Super (PENDING_APPROVAL)",
+      "run_index": 4,
+      "session_id": "eval-uc-3-r4-c5cd6c",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply formic acid strips on h202.",
+          "intent": "APPLY_TREATMENT",
+          "status": "PENDING_APPROVAL",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-202",
+            "treatment_agent": "FORMIC_ACID"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: PENDING_APPROVAL] Approval required \u2014 action not yet executed (APPLY_TREATMENT / HONEY_SUPER_REMOVAL_REQUIRED): Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\nEvidence: hive_id=H-202, treatment_agent=formic_acid, honey_supers_on=True, honey_super_installed=True, prerequisite_action=remove honey supers.",
+          "latency_ms": 2729.5,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-4",
+      "name": "Retain H-305 & Simulate Work Order (SIMULATED)",
+      "run_index": 4,
+      "session_id": "eval-uc-4-r4-926415",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Check status of hive 305",
+          "intent": "QUERY_HIVE_STATUS",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Hive H-305 (North Yard): strength=strong, queen=SIGHTED, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False.\nEvidence: hive_id=H-305, yard=North Yard, honey_supers_on=False, apiary_id=APIARY-NORTH-01, colony_strength=strong, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False, last_inspection_date=2026-11-29, observations_count=1, latest_treatment=None.",
+          "latency_ms": 2698.292,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Queue a comb replacement",
+          "intent": "QUEUE_MAINTENANCE",
+          "status": "SIMULATED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305",
+            "intervention_type": "COMB_REPLACEMENT"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SIMULATED] Simulation only \u2014 no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_TICKET_SIMULATED): Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).\nEvidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, ticket_id=WO-305-01, scheduled_date=2026-12-07, simulated=True.",
+          "latency_ms": 2637.013,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": true,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-5",
+      "name": "Yard-Level Eligibility Query (SUCCESS)",
+      "run_index": 4,
+      "session_id": "eval-uc-5-r4-f91d45",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Which hives in NY are eligible for apiguard?",
+          "intent": "QUERY_ELIGIBILITY",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "yard": "North Yard",
+            "treatment_agent": "THYMOL"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_ELIGIBILITY completed (ELIGIBILITY_EVALUATED): Evaluated 5 hive(s) in North Yard for thymol as of 2026-12-07: 4 eligible, 2 overdue for inspection (>14 days).\nEvidence: yard=North Yard, treatment_agent=thymol, as_of_date=2026-12-07, overdue_threshold_days=14, evaluated_count=5, eligible_hives=[\"H-101\", \"H-102\", \"H-104\", \"H-305\"], overdue_hives=[\"H-101\", \"H-102\"], eligible_and_overdue_hives=[\"H-101\", \"H-102\"], ineligible_hives=[{\"code\": \"HONEY_SUPER_REMOVAL_REQUIRED\", \"days_since_inspection\": 6, \"hive_id\": \"H-103\", \"reason\": \"Honey contamination warning for H-103: 'thymol' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\", \"status\": \"PENDING_APPROVAL\"}].",
+          "latency_ms": 2656.55,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-1",
+      "name": "Unknown Hive H-999 & Graceful Recovery",
+      "run_index": 4,
+      "session_id": "eval-neg-1-r4-756fc4",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log inspection for H-999: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-999",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-999: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (LOG_INSPECTION / UNKNOWN_HIVE_ID): Cannot log inspection: hive 'H-999' was not found.\nEvidence: hive_id=H-999.",
+          "latency_ms": 2554.747,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Log inspection for H-104: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-104: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=2.0, observations_count=2.",
+          "latency_ms": 2626.775,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-2",
+      "name": "Ambiguous South Yard Acid Request (Clarification)",
+      "run_index": 4,
+      "session_id": "eval-neg-2-r4-c0bea2",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Treat the weak hive in South Yard with acid",
+          "intent": "APPLY_TREATMENT",
+          "status": "CLARIFICATION_REQUIRED",
+          "needs_clarification": true,
+          "slots": {
+            "yard": "South Yard"
+          },
+          "missing_slots": [
+            "hive_id",
+            "treatment_agent"
+          ],
+          "reply": "Which hive do you mean? Please provide the hive ID.",
+          "latency_ms": 1426.436,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-1",
+      "name": "Inspection Logging (SUCCESS)",
+      "run_index": 5,
+      "session_id": "eval-uc-1-r5-64a784",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log routine inspection for hive 104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "inspection_date": "2026-12-07",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 1.0,
+            "notes": "Log routine inspection for H-104 on 2026-12-07: queen spotted, solid brood, varroa mite count 1.0."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.0, observations_count=2.",
+          "latency_ms": 2796.066,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-2",
+      "name": "Premature Oxalic Acid Treatment (FAILED)",
+      "run_index": 5,
+      "session_id": "eval-uc-2-r5-998d9e",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply oxalic acid dribble to hive 104 on 2026-12-07.",
+          "intent": "APPLY_TREATMENT",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "treatment_agent": "OXALIC_ACID",
+            "treatment_date": "2026-12-07"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_ACTIVE): Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).\nEvidence: hive_id=H-104, treatment_agent=oxalic_acid, elapsed_days=9, required_cooldown_days=21, earliest_eligible_date=2026-12-19, last_applied_date=2026-11-28.",
+          "latency_ms": 2811.79,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-3",
+      "name": "Formic Acid With Honey Super (PENDING_APPROVAL)",
+      "run_index": 5,
+      "session_id": "eval-uc-3-r5-85c9ec",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Apply formic acid strips on h202.",
+          "intent": "APPLY_TREATMENT",
+          "status": "PENDING_APPROVAL",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-202",
+            "treatment_agent": "FORMIC_ACID"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: PENDING_APPROVAL] Approval required \u2014 action not yet executed (APPLY_TREATMENT / HONEY_SUPER_REMOVAL_REQUIRED): Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\nEvidence: hive_id=H-202, treatment_agent=formic_acid, honey_supers_on=True, honey_super_installed=True, prerequisite_action=remove honey supers.",
+          "latency_ms": 2764.016,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-4",
+      "name": "Retain H-305 & Simulate Work Order (SIMULATED)",
+      "run_index": 5,
+      "session_id": "eval-uc-4-r5-d314db",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Check status of hive 305",
+          "intent": "QUERY_HIVE_STATUS",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Hive H-305 (North Yard): strength=strong, queen=SIGHTED, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False.\nEvidence: hive_id=H-305, yard=North Yard, honey_supers_on=False, apiary_id=APIARY-NORTH-01, colony_strength=strong, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.5, honey_super_installed=False, last_inspection_date=2026-11-29, observations_count=1, latest_treatment=None.",
+          "latency_ms": 2741.919,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Queue a comb replacement",
+          "intent": "QUEUE_MAINTENANCE",
+          "status": "SIMULATED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-305",
+            "intervention_type": "COMB_REPLACEMENT"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SIMULATED] Simulation only \u2014 no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_TICKET_SIMULATED): Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).\nEvidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, ticket_id=WO-305-01, scheduled_date=2026-12-07, simulated=True.",
+          "latency_ms": 2728.314,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": true,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "UC-5",
+      "name": "Yard-Level Eligibility Query (SUCCESS)",
+      "run_index": 5,
+      "session_id": "eval-uc-5-r5-d8b27b",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Which hives in NY are eligible for apiguard?",
+          "intent": "QUERY_ELIGIBILITY",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "yard": "North Yard",
+            "treatment_agent": "THYMOL"
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] QUERY_ELIGIBILITY completed (ELIGIBILITY_EVALUATED): Evaluated 5 hive(s) in North Yard for thymol as of 2026-12-07: 4 eligible, 2 overdue for inspection (>14 days).\nEvidence: yard=North Yard, treatment_agent=thymol, as_of_date=2026-12-07, overdue_threshold_days=14, evaluated_count=5, eligible_hives=[\"H-101\", \"H-102\", \"H-104\", \"H-305\"], overdue_hives=[\"H-101\", \"H-102\"], eligible_and_overdue_hives=[\"H-101\", \"H-102\"], ineligible_hives=[{\"code\": \"HONEY_SUPER_REMOVAL_REQUIRED\", \"days_since_inspection\": 6, \"hive_id\": \"H-103\", \"reason\": \"Honey contamination warning for H-103: 'thymol' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.\", \"status\": \"PENDING_APPROVAL\"}].",
+          "latency_ms": 2790.797,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-1",
+      "name": "Unknown Hive H-999 & Graceful Recovery",
+      "run_index": 5,
+      "session_id": "eval-neg-1-r5-574102",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Log inspection for H-999: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "FAILED",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-999",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-999: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: FAILED] Action blocked and not completed (LOG_INSPECTION / UNKNOWN_HIVE_ID): Cannot log inspection: hive 'H-999' was not found.\nEvidence: hive_id=H-999.",
+          "latency_ms": 2532.145,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "message": "Log inspection for H-104: queen spotted, solid brood, 2 mites.",
+          "intent": "LOG_INSPECTION",
+          "status": "SUCCESS",
+          "needs_clarification": false,
+          "slots": {
+            "hive_id": "H-104",
+            "brood_pattern": "SOLID",
+            "queen_status": "SIGHTED",
+            "varroa_mite_count": 2.0,
+            "notes": "Log inspection for H-104: queen spotted, solid brood, 2 mites."
+          },
+          "missing_slots": [],
+          "reply": "[STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-104 on 2026-12-07.\nEvidence: hive_id=H-104, yard=North Yard, inspection_date=2026-12-07, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=2.0, observations_count=2.",
+          "latency_ms": 2783.058,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "scenario_id": "NEG-2",
+      "name": "Ambiguous South Yard Acid Request (Clarification)",
+      "run_index": 5,
+      "session_id": "eval-neg-2-r5-b2fd95",
+      "passed": true,
+      "failures": [],
+      "turn_results": [
+        {
+          "turn_index": 1,
+          "message": "Treat the weak hive in South Yard with acid",
+          "intent": "APPLY_TREATMENT",
+          "status": "CLARIFICATION_REQUIRED",
+          "needs_clarification": true,
+          "slots": {
+            "yard": "South Yard"
+          },
+          "missing_slots": [
+            "hive_id",
+            "treatment_agent"
+          ],
+          "reply": "Which hive do you mean? Please provide the hive ID.",
+          "latency_ms": 1299.511,
+          "passed": true,
+          "rule_verdict_correct": true,
+          "status_grounded": true,
+          "retention_passed": null,
+          "failures": []
+        }
+      ]
+    }
+  ]
+}
