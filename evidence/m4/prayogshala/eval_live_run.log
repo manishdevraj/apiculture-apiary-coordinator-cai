@@ -1,0 +1,7 @@
+ApiGuard Benchmark (live | src.domain.RulesEngine (M3)): 28/35 runs passed (80.0%) | p50=1220.716ms | p95=1523.148ms
+  - Task Completion Rate: 80.0% (28/35)
+  - Rule/Constraint Accuracy: 100.0% (45/45)
+  - Multi-Turn Retention Rate: 100.0% (5/5)
+  - Tool-Status Grounding Accuracy: 100.0% (40/40)
+Saved JSON: evidence/m4/eval_live.json
+Saved Markdown: evidence/m4/eval_live.md
