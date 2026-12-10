@@ -1,0 +1,41 @@
+HEALTH: {"status":"ok","service":"apiguard-api","app_env":"development","llm_mode":"live","model_id":"qwen2.5:7b-instruct-q4_K_M","domain_attached":true,"dataset_counts":{"apiaries":3,"hives":15,"inspections":18,"treatments":7,"sessions":0},"state_json_path":"/workspace/apiculture-apiary-coordinator-cai/data/state.json","seed_data_path":"/workspace/apiculture-apiary-coordinator-cai/data/seed_apiary_hives.json"}
+
+
+=== UC-1 (SUCCESS) ===
+user: Logged inspection for hive H-101 on 2026-04-01: strong brood pattern, queen seen, varroa count 1.5, honey supers off.
+status: SUCCESS | reply: [STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-101 on 2026-04-01.
+Evidence: hive_id=H-101, yard=North Yard, inspection_date=2026-04-01, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.5, observations_count=3.
+
+=== UC-2 (FAILED - Cooldown on H-104) ===
+user: Apply oxalic acid dribble to hive 104 on 2026-12-07.
+status: FAILED | reply: [STATUS: FAILED] Action blocked and not completed (APPLY_TREATMENT / COOLDOWN_ACTIVE): Premature re-treatment blocked on H-104: 'oxalic_acid' was last applied on 2026-11-28 (9 day(s) elapsed; required cooldown is 21 days; earliest eligible date is 2026-12-19).
+Evidence: hive_id=H-104, treatment_agent=oxalic_acid, elapsed_days=9, required_cooldown_days=21, earliest_eligible_date=2026-12-19, last_applied_date=2026-11-28.
+
+=== UC-3 (PENDING_APPROVAL - Honey Super on H-202) ===
+user: Apply formic acid strips on h202.
+status: PENDING_APPROVAL | reply: [STATUS: PENDING_APPROVAL] Approval required — action not yet executed (APPLY_TREATMENT / HONEY_SUPER_REMOVAL_REQUIRED): Honey contamination warning for H-202: 'formic_acid' cannot be actively applied while honey supers are installed. Prerequisite: remove honey supers and obtain apiary-lead approval.
+Evidence: hive_id=H-202, treatment_agent=formic_acid, honey_supers_on=True, honey_super_installed=True, prerequisite_action=remove honey supers.
+
+=== H-104 Status Check (SUCCESS) ===
+user: Check hive H-104.
+status: SUCCESS | reply: [STATUS: SUCCESS] QUERY_HIVE_STATUS completed (HIVE_STATUS_FOUND): Hive H-104 (North Yard): strength=moderate, queen=SIGHTED, brood_frames=6, varroa_per_100=2.0, honey_super_installed=False.
+Evidence: hive_id=H-104, yard=North Yard, honey_supers_on=False, apiary_id=APIARY-NORTH-01, colony_strength=moderate, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=2.0, honey_super_installed=False, last_inspection_date=2026-11-28, observations_count=1, latest_treatment={"agent": "oxalic_acid", "applied_date": "2026-11-28", "hive_id": "H-104", "status": "COMPLETED", "treatment_id": "TRT-104-01"}.
+
+=== UC-5 (Yard Eligibility - SUCCESS) ===
+user: Which hives in North Yard are due for treatment?
+status: CLARIFICATION_REQUIRED | reply: Which hive do you mean? Please provide the hive ID.
+
+=== NEG-1 (HIVE_NOT_FOUND) ===
+user: Check hive H-999.
+status: FAILED | reply: [STATUS: FAILED] Action blocked and not completed (QUERY_HIVE_STATUS / UNKNOWN_HIVE_ID): Hive 'H-999' was not found in the apiary registry.
+Evidence: hive_id=H-999.
+
+=== NEG-2 (CLARIFICATION) ===
+user: Check the hive.
+status: CLARIFICATION_REQUIRED | reply: Which hive do you mean? Please provide the hive ID.
+
+=== UC-4 Multi-Turn ===
+Turn 1 | status: SUCCESS | reply: [STATUS: SUCCESS] LOG_INSPECTION completed (INSPECTION_RECORDED): Inspection recorded for H-305 on 2026-12-10.
+Evidence: hive_id=H-305, yard=North Yard, inspection_date=2026-12-10, queen_status=SIGHTED, brood_pattern=SOLID, brood_frames=6, varroa_per_100=1.0, observations_count=4.
+Turn 2 | status: SIMULATED | reply: [STATUS: SIMULATED] Simulation only — no hive record was modified (QUEUE_MAINTENANCE / MAINTENANCE_TICKET_SIMULATED): Simulated maintenance ticket queued for H-305: COMB_REPLACEMENT (no external dispatch executed).
+Evidence: hive_id=H-305, intervention_type=COMB_REPLACEMENT, ticket_id=WO-305-02, scheduled_date=2026-12-10, simulated=True.

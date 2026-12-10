@@ -1,0 +1,25 @@
+ * Serving Flask app 'src.api.app:app'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5050
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [10/Dec/2026 07:41:43] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:44] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:46] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:47] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:48] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:48] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:49] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:50] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:51] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:41:53] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:50:44] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:50:47] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:50:50] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:50:52] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:50:55] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:50:57] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:50:59] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:51:01] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:51:04] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 07:51:06] "POST /api/chat HTTP/1.1" 200 -
