@@ -166,6 +166,14 @@ LLM_MODE=live python -m src.api.evaluator --repeats 5 --output-dir evidence/m4
 ![Figure 5: NEG-2 Ambiguous South Yard Acid Request Triggering Clarification and Clean Follow-Up Recovery](../evidence/m4/screenshots/04_neg2_clarification_recovery.png)
 *Figure 5 (`04_neg2_clarification_recovery.png`): Ambiguous request (`NEG-2`) safely requesting clarification for `hive_id` and `treatment_agent` without calling `RulesEngine`, followed by clean recovery.*
 
+### 6.4 BITS Prayogshala Live Execution Verification Screenshots
+
+![Figure 6: BITS Prayogshala JupyterLab Live 7x5 Benchmark Execution with qwen2.5:7b-instruct-q4_K_M](../evidence/m4/screenshots/05_prayogshala_live_eval.jpeg)
+*Figure 6 (`05_prayogshala_live_eval.jpeg`): Live `LLM_MODE=live` 7×5 evaluation running on BITS Prayogshala (`qwen2.5:7b-instruct-q4_K_M` via Ollama `http://localhost:11434/v1`) showing 100.0% Rule Accuracy (45/45), 100.0% Multi-Turn Retention (5/5), and 100.0% Tool-Status Grounding (40/40) (`p50=1220.7 ms`, `p95=1523.1 ms`).*
+
+![Figure 7: BITS Prayogshala Live Flask /health and /chat Responses Across UC-1, UC-2, UC-3, and Status Queries](../evidence/m4/screenshots/06_prayogshala_live_api_demo_1.jpeg)
+*Figure 7 (`06_prayogshala_live_api_demo_1.jpeg`): Live Flask `/health` (`llm_mode: live`, `3` apiaries, `15` hives, `15` inspections, `7` treatments) and grounded `/chat` responses for `UC-1` (`SUCCESS`), `UC-2` (`FAILED` cooldown), and `UC-3` (`PENDING_APPROVAL` honey super) on BITS Prayogshala (additional driver view archived in `evidence/m4/screenshots/07_prayogshala_live_api_demo_2.jpeg`).*
+
 ---
 
 ## 7. Conversation Transcripts (D3)
