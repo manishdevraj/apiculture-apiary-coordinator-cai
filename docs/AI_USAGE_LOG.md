@@ -15,10 +15,29 @@ To uphold BITS Pilani academic integrity and D5 transparency requirements, AI as
 - **Automated QA PR Reviewer (Dev/CI Only):** Google AI Studio `google-genai` Planner–Worker–Verifier CI audit ([scripts/agent_team_reviewer.py](../scripts/agent_team_reviewer.py), [.github/workflows/ai-studio-pr-reviewer.yml](../.github/workflows/ai-studio-pr-reviewer.yml)) using `VERIFIER_MODEL=gemini-3.8-flash` (with `VERIFIER_FALLBACK_MODEL=gemini-3.5-flash-lite`), authenticated separately via GitHub Actions secret `GEMINI_API_KEY_FOR_CONV_AI_REVIEW`.
 - **Application Runtime Separation:** The ApiGuard application runtime (`src/nlu/llm_client.py`) does **not** depend on `GEMINI_API_KEY`; it uses provider-agnostic OpenAI-compatible configuration (`LLM_MODE=mock` for deterministic offline/CI tests, `LLM_MODE=live` for Ollama / BITS Prayogshala `qwen2.5:7b-instruct-q4_K_M`).
 - **Human Ownership & Viva Verification:** Every generated file was reviewed line by line, verified with deterministic `pytest -v` unit tests and `ruff check`, audited for secret/PII hygiene and module ownership boundaries, and backed by committed step logs under `evidence/`.
+- **Cumulative Test-Count Progression Across Merges:** The deterministic `pytest` suite grew monotonically as each module merged into `main`: **72** tests after M2 PR #12 (`461a198`) → **106** tests after M4 PR #19 (`38f58e3`) → **126** tests after M3 PR #21 (`a6b0344`) domain integration → **139** tests in the consolidated suite after M1 hardening (`tests/test_dialogue.py`) *(and **142** tests after M2 live-extraction regression tests in PR #24)*.
+
+### Representative Verbatim `/run-workflow` Prompt Template (Section 4 Disclosure)
+```text
+/run-workflow Act as an autonomous Planner-Worker-Verifier team for Group 58
+(ApiGuard: Apiculture Apiary Inspection & Colony-Intervention Coordinator)
+following `.antigravity/rules.md`.
+
+Target Member: M<1-4> (Branch: `feat/m<1-4>-<module>`)
+Allowed Paths Only: <strict per-member directory/file allowlist>
+Strictly Excluded: Do NOT modify files outside the target member's ownership boundary.
+
+Execute 3 phases sequentially:
+1. Planner Agent: Read existing contracts/schemas and plan exact edits without modifying files yet.
+2. Worker Agent: Implement the scoped changes with strict 4-status ToolResult envelopes,
+   deterministic Python safety enforcement, zero hardcoded secrets/PII, and unit tests.
+3. Verifier Agent: Run `LLM_MODE=mock pytest -v`, `ruff check`, and `git diff --name-only`
+   to confirm all tests pass and only allowed paths changed.
+```
 
 ---
 
-## 2. Member 2 (`feat/m2-nlu`) — Staggered Antigravity `/run-workflow` Log
+## 2. Member 2 — Manish Chhangan Devraj (`2025ab05241`) (`feat/m2-nlu`) — Staggered Antigravity `/run-workflow` Log
 
 **Merged PR:** PR #12 (`461a198`, CI run `47025969079` — `VERDICT: PASS`, 72/72 pytest tests passed, 0 ownership violations)  
 **Owned & Generated Files:** `src/nlu/__init__.py`, `src/nlu/preprocessor.py`, `src/nlu/llm_client.py`, `src/nlu/extractor.py`, `src/nlu/generator.py`, `tests/test_nlu.py`  
@@ -39,12 +58,12 @@ To uphold BITS Pilani academic integrity and D5 transparency requirements, AI as
 
 ---
 
-## 3. Member 4 (`feat/m4-api-eval`) — Staggered Antigravity `/run-workflow` Log
+## 3. Member 4 — MUSKAN SHARMA (`2025aa05662`) (`feat/m4-api-eval`) — Staggered Antigravity `/run-workflow` Log
 
-**Branch / PRs:** `feat/m4-api-eval` (PR #19 `38f58e3`, PR #20 `7d336dc`, plus post-M3 integration update)  
+**Branch / PRs:** `feat/m4-api-eval` (PR #19 `38f58e3` merged, PR #20 `7d336dc` merged, PR #22 `8cd928a` / `facc390` merged, PR #25 `2873655` / `f7c83b8` merged)  
 **Owned & Generated Files:** `src/api/__init__.py`, `src/api/app.py`, `src/api/orchestrator.py`, `src/api/routes.py`, `src/api/evaluator.py`, `src/api/main.py`, `src/api/templates/index.html`, `tests/test_scenarios.py`, `.env.example`, `requirements.txt`, `evidence/m4/`  
-**Evidence Logs, Transcripts & Screenshots:** `evidence/m4/step1_flask_setup.log` – `evidence/m4/step8_pwv_final_verification.log`, `evidence/m4/eval_mock.json`, `evidence/m4/eval_mock.md`, `evidence/m4/eval_mock_run.log`, `evidence/m4/pytest_full.log`, `evidence/m4/transcripts/`, `evidence/m4/screenshots/`  
-**Evaluation Scope & Limitations:** End-to-end tests and the 7×5 benchmark now execute against **Member 3's real `src.domain.RulesEngine`** over isolated temporary JSON datasets (`35/35` runs passed, `100%` across all 4 accuracy metrics under `LLM_MODE=mock`); `eval_live.{json,md}` is ready to execute on Ollama / BITS Prayogshala / Google Colab T4 via `LLM_MODE=live python -m src.api.evaluator --repeats 5 --write-transcripts`.
+**Evidence Logs, Transcripts & Screenshots:** `evidence/m4/step1_flask_setup.log` – `evidence/m4/step8_pwv_final_verification.log`, `evidence/m4/eval_mock.json`, `evidence/m4/eval_mock.md`, `evidence/m4/eval_mock_run.log`, `evidence/m4/eval_live.json`, `evidence/m4/eval_live.md`, `evidence/m4/pytest_full.log`, `evidence/m4/transcripts/`, `evidence/m4/screenshots/`  
+**Evaluation Scope & Limitations:** End-to-end tests and the 7×5 benchmark execute against **Member 3's real `src.domain.RulesEngine`** over isolated temporary JSON datasets (35 runs, 45 turns). Under `LLM_MODE=mock` (`eval_mock.{json,md}`), all 4 accuracy metrics achieved **100.0%** (`35/35` runs). Under `LLM_MODE=live` (`evidence/m4/eval_live.{json,md}`, Ollama `http://localhost:11434`, model `qwen2.5:7b-instruct-q4_K_M`, quantization `Q4_K_M`, `LLM_TEMPERATURE=0.1`), ApiGuard achieved **100.0% Task Completion Rate (35/35)**, **100.0% Rule/Constraint Accuracy (45/45)**, **100.0% Multi-Turn Retention Rate (5/5)**, and **100.0% Tool-Status Grounding Accuracy (40/40)** with end-to-end latency **`p50=2741.919 ms`** and **`p95=2942.979 ms`** (`mean=2600.931 ms`, `min=1285.806 ms`, `max=3004.615 ms`).
 
 | Step | Date (UTC) | Prompt / Workflow Summary | Scoped Files Created or Modified | Verification & Commit Evidence |
 | :--- | :--- | :--- | :--- | :--- |
@@ -56,7 +75,7 @@ To uphold BITS Pilani academic integrity and D5 transparency requirements, AI as
 | **Step 6** | 2026-12-06 | Implement `tests/test_scenarios.py` using Flask `test_client()` and isolated `tmp_path` copies of `seed_apiary_hives.json` / `state.json`, covering API validation, `UC-1..UC-5`, `NEG-1`, `NEG-2` + follow-up, multi-action aggregation, `dry_run=True` non-persistence, blocked/prompt-injection `400`s, `/health` & `/api/*` routes, domain failures, and independent multi-hive actions. | `tests/test_scenarios.py` | `LLM_MODE=mock pytest -v tests/test_scenarios.py` (**15 passed**); log: `evidence/m4/step6_scenario_tests.log` |
 | **Step 7** | 2026-12-06 | Implement 7×5 scenario benchmark in `src/api/evaluator.py`, resetting isolated data per run, computing Task Completion, Rule/Constraint Accuracy, Multi-Turn Retention, Tool-Status Grounding, and `p50`/`p95` latency, and saving `eval_mock.{json,md}` plus 7 transcripts under `evidence/m4/transcripts/`. | `src/api/evaluator.py`, `evidence/m4/eval_mock.json`, `evidence/m4/eval_mock.md`, `evidence/m4/transcripts/` | `LLM_MODE=mock python -m src.api.evaluator` (**35/35 runs passed**); log: `evidence/m4/step7_benchmark_eval.log` |
 | **Step 8** | 2026-12-06 | Execute `/run-workflow` Planner–Worker–Verifier reviews (with 2-retry loop) and final read-only audit checking assignment rules, status grounding, metric numerators/denominators, dependency reproducibility, and ownership boundaries. | `evidence/m4/pytest_full.log`, `evidence/m4/eval_mock_run.log`, `evidence/m4/step8_pwv_final_verification.log`, `evidence/m4/git_history_m4.log` | Full `pytest -v` (**106 passed**); PR #19 merged (`38f58e3`). |
-| **Step 9 (Post-M3 Integration)** | 2026-12-07 | Wire `src/api/evaluator.py`, `src/api/orchestrator.py` (`/health` live counts), and `tests/test_scenarios.py` to Member 3's real `src.domain.RulesEngine` & `DomainStore`; add FR-3 end-to-end Flask tests (synthetic miticide `FAILED` + approval-gated `REQUEENING`); harden `FLASK_HOST` default to `127.0.0.1`; resolve all 9 `ruff` warnings; regenerate 7×5 benchmark, 7 transcripts, and capture live UI screenshots via Playwright. | `src/api/__init__.py`, `src/api/app.py`, `src/api/routes.py`, `src/api/orchestrator.py`, `src/api/evaluator.py`, `tests/test_scenarios.py`, `evidence/m4/eval_mock.*`, `evidence/m4/transcripts/*`, `evidence/m4/screenshots/*`, `evidence/m4/pytest_full.log` | Full `LLM_MODE=mock pytest -v` (**126 passed**: 19 domain + 80 NLU + 11 PR reviewer + 16 API scenarios); `ruff check src/api/ tests/test_scenarios.py` (**0 errors**); 7×5 benchmark **35/35 passed** against M3 `RulesEngine`. |
+| **Step 9 (Post-M3 Integration)** | 2026-12-07 | Wire `src/api/evaluator.py`, `src/api/orchestrator.py` (`/health` live counts), and `tests/test_scenarios.py` to Member 3's real `src.domain.RulesEngine` & `DomainStore`; add FR-3 end-to-end Flask tests (synthetic miticide `FAILED` + approval-gated `REQUEENING`); harden `FLASK_HOST` default to `127.0.0.1`; resolve all 9 `ruff` warnings; regenerate 7×5 benchmark, 7 transcripts, and capture live UI screenshots via Playwright. | `src/api/__init__.py`, `src/api/app.py`, `src/api/routes.py`, `src/api/orchestrator.py`, `src/api/evaluator.py`, `tests/test_scenarios.py`, `evidence/m4/eval_mock.*`, `evidence/m4/transcripts/*`, `evidence/m4/screenshots/*`, `evidence/m4/pytest_full.log` | Full `LLM_MODE=mock pytest -v` (**126 passed**: 19 domain + 80 NLU + 11 PR reviewer + 16 API scenarios); `ruff check src/api/ tests/test_scenarios.py` (**0 errors**); 7×5 benchmark **35/35 passed** against M3 `RulesEngine`; commit `facc390`, PR #22 merged (`8cd928a`). |
 
 ### Human Review & Modifications Performed by Member 4
 - Resolved the Python 3.14 `pydantic-core==2.27.2` build failure by switching `.venv` to Python 3.12 and pinning `google-genai==1.49.0` (compatible with `pydantic==2.10.4`).
@@ -65,33 +84,37 @@ To uphold BITS Pilani academic integrity and D5 transparency requirements, AI as
 
 ---
 
-## 4. Member 3 (`feat/m3-domain`) — Staggered Antigravity `/run-workflow` Log
+## 4. Member 3 — Manish Chhangan Devraj (`2025ab05241`) (`feat/m3-domain`) — Staggered Antigravity `/run-workflow` Log
 
-**Branch / PR:** `feat/m3-domain` (PR #21, commit `a6b0344`)  
+**Branch / PR:** `feat/m3-domain` (PR #21, commit `a6b0344` — all 4 logical sub-tasks below were verified and merged together in PR #21)  
 **Owned & Generated Files:** `src/domain/__init__.py`, `src/domain/store.py`, `src/domain/rules_engine.py`, `data/hives.json`, `data/treatments.json`, `data/rules.json`, `tests/test_domain.py`  
 **Evidence Logs & Notes:** `evidence/m3/domain_tests.log`, `evidence/m3/domain_tool_demo.log`, `evidence/m3/m3_walkthrough_notes.md`, `evidence/m3/git_history_m3.log`
 
 | Step | Date (UTC) | Prompt / Workflow Summary | Scoped Files Created or Modified | Verification & Commit Evidence |
 | :--- | :--- | :--- | :--- | :--- |
-| **Step 1 (Full M3 Domain Module)** | 2026-12-07 | `/run-workflow` Planner–Worker–Verifier (Target: M3 `feat/m3-domain`): create 15 synthetic hives (`data/hives.json`), historical treatments (`data/treatments.json`), deterministic rules (`data/rules.json`), thread-safe atomic `DomainStore` (`src/domain/store.py`), deterministic `RulesEngine` (`src/domain/rules_engine.py`) returning strict `ToolResult` envelopes and implementing `DomainExecutorProtocol`, exports (`src/domain/__init__.py`), and unit tests (`tests/test_domain.py`). | `data/hives.json`, `data/treatments.json`, `data/rules.json`, `src/domain/store.py`, `src/domain/rules_engine.py`, `src/domain/__init__.py`, `tests/test_domain.py`, `evidence/m3/*` | `LLM_MODE=mock pytest -v tests/test_domain.py` (**19 passed**, 0 `ruff` errors); 20-worker concurrent write test passed; CLI demo captured in `evidence/m3/domain_tool_demo.log`; commit `a6b0344`, PR #21. |
+| **4.1 Synthetic Datasets (`data/*.json`)** | 2026-12-07 | `/run-workflow` Planner–Worker–Verifier (Target: M3 `feat/m3-domain`): author 15 synthetic hives across North, South, and East Yards (`data/hives.json` with zero PII), 7 historical treatments (`data/treatments.json`, including `H-104` recent `oxalic_acid` and `H-201` active `amitraz`), and externalized policy thresholds (`data/rules.json` for cooldown windows, honey-super restrictions, incompatibilities, and approval gates). | `data/hives.json`, `data/treatments.json`, `data/rules.json` | Validated JSON schemas and seed invariants via `tests/test_domain.py`; merged together in PR #21 (`a6b0344`). |
+| **4.2 Thread-Safe Atomic `DomainStore`** | 2026-12-07 | Implement `DomainStore` in `src/domain/store.py` with `.env`-configurable paths (`HIVES_JSON_PATH`, `TREATMENTS_JSON_PATH`, `RULES_JSON_PATH`), `threading.RLock`, atomic temp-file + `os.replace()` persistence, and `DomainStore.from_state_path()` temp-directory isolation for tests and evaluation runs. | `src/domain/store.py`, `src/domain/__init__.py` | 20-worker concurrent atomic write test passed; merged together in PR #21 (`a6b0344`). |
+| **4.3 Deterministic `RulesEngine`** | 2026-12-07 | Implement deterministic `RulesEngine` (`DomainExecutorProtocol`) in `src/domain/rules_engine.py` enforcing cooldown arithmetic (`21/28/30/42` days), synthetic miticide honey-super blocks (`FAILED`), organic-acid honey-super removal gates (`PENDING_APPROVAL`), active-window chemical conflicts (`FAILED`), baseline inspection checks (`FAILED`), approval-gated invasive interventions (`PENDING_APPROVAL`), and `SIMULATED` maintenance tickets via strict `ToolResult` envelopes. | `src/domain/rules_engine.py`, `src/domain/__init__.py` | CLI tool-call walkthrough captured in `evidence/m3/domain_tool_demo.log` & `m3_walkthrough_notes.md`; merged together in PR #21 (`a6b0344`). |
+| **4.4 Unit Tests & `from_state_path` Integration** | 2026-12-07 | Author 19 deterministic unit & concurrency tests in `tests/test_domain.py` covering every safety rule, strict 4-status envelope, yard eligibility, and `DomainStore.from_state_path()` temp-dir isolation so repeated runs never mutate tracked `data/*.json` files. | `tests/test_domain.py`, `evidence/m3/*` | `LLM_MODE=mock pytest -v tests/test_domain.py` (**19 passed**, 0 `ruff` errors); consolidated suite **126 passed**; merged together in PR #21 (`a6b0344`). |
 
 ### Human Review & Modifications Performed by Member 3
-- Caught and resolved cross-module integration interaction with Member 4's `src/api/app.py` auto-discovery (`RulesEngine(state_path=...)`) by adding `DomainStore.from_state_path()` so isolated test directories never mutate tracked `data/*.json` files.
-- Verified that `queue_maintenance_ticket()` cannot bypass `approval_gated_interventions` (`REQUEENING`, `COLONY_SPLIT`, `BROOD_DESTRUCTION`) and that every chemical cooldown and active-window incompatibility check uses pure Python `datetime.date` arithmetic.
-- Identified M4's pre-M3 unattached-domain test assumption (`tests/test_scenarios.py`) and kept M3 strictly within ownership boundaries while opening companion M4 isolation PR #20.
+- **Cooldown Arithmetic Verification:** Audited pure Python `datetime.date` interval calculations across all agents (`21/28/30/42`-day `min_interval_days` in `data/rules.json`) and verified boundary dates (e.g., `H-104` `oxalic_acid` applied `2026-11-28`, blocked on `2026-12-07` with exact earliest eligible date `2026-12-19`).
+- **Honey-Super Restriction Audit:** Verified strict separation between synthetic miticides (`AMITRAZ`, `FLUVALINATE`, `COUMAPHOS` → hard-blocked `FAILED` with `HONEY_SUPER_CONTAMINATION` when `honey_supers_on=True`) and organic treatments (`formic_acid`, `thymol` → gated `PENDING_APPROVAL` with `HONEY_SUPER_REMOVAL_REQUIRED` instructing super removal), as well as overlapping active-window chemical conflicts (`AMITRAZ` + acid, `FORMIC_ACID` + `THYMOL`).
+- **Approval-Gate Enforcement:** Verified that `queue_maintenance_ticket()` cannot bypass `approval_gated_interventions` (`REQUEENING`, `COLONY_SPLIT`, `BROOD_DESTRUCTION`), which remain `PENDING_APPROVAL` until explicit `apiary_lead_approved=True` is supplied.
+- **Cross-Module Integration & Isolation:** Resolved interaction with Member 4's `src/api/app.py` auto-discovery (`RulesEngine(state_path=...)`) via `DomainStore.from_state_path()` so isolated test directories never mutate tracked `data/*.json` files, and kept M3 strictly within ownership boundaries while opening companion M4 isolation PR #20.
 
 ---
 
-## 5. Member 1 (`feat/m1-dialogue`) — Dialogue State Schema, Hardening & Test Suite Log
+## 5. Member 1 — KAUSTUBH TRIPATHI (`2025aa05492`) (`feat/m1-dialogue`) — Dialogue State Schema, Hardening & Test Suite Log
 
-**Branch / PRs:** `feat/m1-dialogue` (initial implementation merged in PR #18 `287ad40`; hardening & test suite follow-up PR)  
+**Branch / PRs:** `feat/m1-dialogue` (initial implementation merged in PR #18 `287ad40`; hardening & test suite merged in PR #23 `c790b35` / `0e57507`)  
 **Owned & Generated Files:** `src/dialogue/__init__.py`, `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py`, `tests/test_dialogue.py`  
 **Evidence Logs:** `evidence/m1/dialogue_tests.log`, `evidence/m1/git_history_m1.log`
 
 | Step | Date (UTC) | Prompt / Workflow Summary | Scoped Files Created or Modified | Verification & Commit Evidence |
 | :--- | :--- | :--- | :--- | :--- |
 | **Step 1 (Initial Implementation)** | 2026-12-05 | Implement `DialogueState`, `TurnRecord`, and `DialogueSessionManager` (`get_or_create_session`, `save_session`, `record_turn`, `update_slots`, `switch_context`, `request_hive_clarification`, `set_last_tool_execution`) preserving non-`sessions` keys in `data/state.json`. | `src/dialogue/__init__.py`, `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py` | Merged in PR #18 (`287ad40`); `verify-member-pr` `PASS`. |
-| **Step 2 (Hardening, Thread Safety & Unit Tests)** | 2026-12-07 | Enable `validate_assignment=True` and strict 4-status validation on `DialogueState.last_tool_execution`; align cross-module slots (`yard`, `active_yard`, `apiary_lead_approved`, `brood_frames`, `notes`); read `STATE_JSON_PATH` from `.env`; add `threading.RLock`, atomic `NamedTemporaryFile` + `os.fsync` + `os.replace`, read-only `get_session()`, and `delete_session()`; fix all `ruff` warnings and add 13 unit tests in `tests/test_dialogue.py`. | `src/dialogue/__init__.py`, `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py`, `tests/test_dialogue.py`, `evidence/m1/*` | `LLM_MODE=mock pytest -v tests/test_dialogue.py` (**13 passed**); full repo suite **139 passed**; `ruff check src/ tests/ scripts/` (**0 errors**); log: `evidence/m1/dialogue_tests.log`. |
+| **Step 2 (Hardening, Thread Safety & Unit Tests)** | 2026-12-07 | Enable `validate_assignment=True` and strict 4-status validation on `DialogueState.last_tool_execution`; align cross-module slots (`yard`, `active_yard`, `apiary_lead_approved`, `brood_frames`, `notes`); read `STATE_JSON_PATH` from `.env`; add `threading.RLock`, atomic `NamedTemporaryFile` + `os.fsync` + `os.replace`, read-only `get_session()`, and `delete_session()`; fix all `ruff` warnings and add 13 unit tests in `tests/test_dialogue.py`. | `src/dialogue/__init__.py`, `src/dialogue/state_schema.py`, `src/dialogue/session_manager.py`, `tests/test_dialogue.py`, `evidence/m1/*` | `LLM_MODE=mock pytest -v tests/test_dialogue.py` (**13 passed**); full repo suite **139 passed**; `ruff check src/ tests/ scripts/` (**0 errors**); commit `0e57507`, PR #23 merged (`c790b35`); log: `evidence/m1/dialogue_tests.log`. |
 
 ### Human Review & Modifications Performed by Member 1
 - Verified `validate_assignment=True` prevents invalid `missing_slots` or non-standard `last_tool_execution.status` values from corrupting `data/state.json`.
