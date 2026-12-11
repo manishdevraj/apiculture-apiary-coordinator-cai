@@ -37,7 +37,7 @@ User / Chat UI (M4: src/api/templates/index.html)
 ## 3. Prerequisites
 - **Python 3.11+** (`python3`, `pip`, `venv`) and **Git**
 - **Offline / CI Mode (`LLM_MODE=mock`):** No GPU, network access, or API key required.
-- **Live Local LLM Mode (`LLM_MODE=live`):** An OpenAI-compatible inference server such as **Ollama** (tested on Google Colab Tesla T4 GPU) serving `qwen2.5:7b-instruct-q4_K_M` at `http://127.0.0.1:11434/v1` (configured via `.env`, never hardcoded).
+- **Live Local LLM Mode (`LLM_MODE=live`):** An OpenAI-compatible inference server such as **Ollama** (verified on **BITS Prayogshala**) serving `qwen2.5:7b-instruct-q4_K_M` at `http://127.0.0.1:11434/v1` (configured via `.env`, never hardcoded).
 
 ---
 
@@ -57,7 +57,7 @@ LLM_MODE=mock pytest -v
 # 2. Run reproducible 7x5 scenario evaluation benchmark (mock mode -> evidence/m4/eval_mock.{json,md})
 LLM_MODE=mock python -m src.api.evaluator --repeats 5 --output-dir evidence/m4 --write-transcripts
 
-# 3. Run live LLM benchmark against Ollama / BITS Prayogshala / Colab T4 (-> evidence/m4/eval_live.{json,md})
+# 3. Run live LLM benchmark against Ollama / BITS Prayogshala (-> evidence/m4/eval_live.{json,md})
 LLM_MODE=live LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_API_KEY=ollama \
   LLM_MODEL_ID=qwen2.5:7b-instruct-q4_K_M \
   python -m src.api.evaluator --repeats 5 --output-dir evidence/m4
@@ -86,8 +86,8 @@ curl -s -X POST http://127.0.0.1:5050/chat \
 | *"Treat the weak hive in South Yard with acid"* | `CLARIFICATION_REQUIRED` | Short-circuits before `RulesEngine` and asks for specific `hive_id` and acid type (`oxalic_acid` / `formic_acid`). |
 
 **Verified Benchmark Summary (7 scenarios × 5 repeats = 35 runs, 45 turns):**
-- **Mock Mode:** `100.0%` Task Completion (35/35), `100.0%` Rule Accuracy (45/45), `100.0%` Multi-Turn Retention (5/5), `100.0%` Tool-Status Grounding (40/40), `p50=11.62ms`.
-- **Live Mode (`qwen2.5:7b-instruct-q4_K_M`, Colab T4):** `85.71%` Task Completion (30/35), `100.0%` Rule Accuracy (45/45), `100.0%` Multi-Turn Retention (5/5), `100.0%` Tool-Status Grounding (40/40), `p50=5.67s`, `p95=8.30s`.
+- **Mock Mode (`evidence/m4/eval_mock.md`):** `100.0%` Task Completion (35/35), `100.0%` Rule Accuracy (45/45), `100.0%` Multi-Turn Retention (5/5), `100.0%` Tool-Status Grounding (40/40), `p50=11.621ms`, `p95=21.39ms`.
+- **Live Mode (`evidence/m4/eval_live.md`, `qwen2.5:7b-instruct-q4_K_M` via Ollama / BITS Prayogshala):** `100.0%` Task Completion (35/35), `100.0%` Rule Accuracy (45/45), `100.0%` Multi-Turn Retention (5/5), `100.0%` Tool-Status Grounding (40/40), `p50=2.74s`, `p95=2.94s`.
 
 ---
 
@@ -95,7 +95,7 @@ curl -s -X POST http://127.0.0.1:5050/chat \
 1. **Compact 7B Extraction Variance:** Under live 4-bit `qwen2.5:7b` inference, bare verb-less clarification replies (e.g., `"Hive H-102."`) or descriptive noun phrases (`"weak hive"`) can occasionally trigger a wrong intent or non-canonical `hive_id` (safety rules and status grounding remain 100%).
 2. **Single-Node JSON Persistence:** `data/state.json` and `data/*.json` use process-local `threading.RLock` + atomic `os.replace`, suitable for single-instance Phase I deployment rather than multi-worker horizontal scaling.
 3. **Simulated Maintenance Dispatch:** `QUEUE_MAINTENANCE` returns `SIMULATED` in Phase I until integrated with an external work-order/CMMS API.
-4. **Live Local GPU Latency:** Two sequential 7B LLM calls (extract + generate) average `5.58 s/turn` (`p95 = 8.30 s`) on a T4 GPU.
+4. **Live Local GPU Latency:** Two sequential 7B LLM calls (extract + generate) average `2.60 s/turn` (`p50 = 2.74 s`, `p95 = 2.94 s`) on BITS Prayogshala / Ollama.
 
 ---
 
