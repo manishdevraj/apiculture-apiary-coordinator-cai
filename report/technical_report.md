@@ -5,7 +5,7 @@
 **Group ID:** Group 58  
 **Project Title:** ApiGuard — Apiculture Apiary Inspection & Colony-Intervention Coordinator  
 **GitHub Repository:** `https://github.com/manishdevraj/apiculture-apiary-coordinator-cai` (Phase I Tag: `assignment-1`)  
-**Microsoft Stream Video:** See `STREAM_LINK.txt` (12–20 min institutional-access recording)
+**Microsoft Stream Video:** [Watch Group 58 Demo on Microsoft Stream](https://wilpbitspilaniacin0-my.sharepoint.com/:v:/g/personal/2025ab05241_wilp_bits-pilani_ac_in/IQB_8HXDa0H4TL96vicvnx3IAauq67tj86CN3xei839ZhcU?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D&e=zwa300) (institutional access enabled; also recorded in `STREAM_LINK.txt`)
 
 ### Four-Member Identification
 
@@ -291,7 +291,7 @@ All AI-assisted coding (staggered Antigravity Planner–Worker–Verifier `/run-
 
 - **GitHub Repository:** `https://github.com/manishdevraj/apiculture-apiary-coordinator-cai`
 - **Phase I Release Tag:** `assignment-1`
-- **Microsoft Stream Recording (12–20 min, institutional/faculty access):** See [`STREAM_LINK.txt`](../STREAM_LINK.txt) *(paste verified URL before final export)*
+- **Microsoft Stream Recording (institutional/faculty access enabled):** https://wilpbitspilaniacin0-my.sharepoint.com/:v:/g/personal/2025ab05241_wilp_bits-pilani_ac_in/IQB_8HXDa0H4TL96vicvnx3IAauq67tj86CN3xei839ZhcU?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D&e=zwa300 (also saved in [`STREAM_LINK.txt`](../STREAM_LINK.txt))
 
 ---
 
